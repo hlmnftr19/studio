@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import type { BillState, CalculatedEntry, MenuItem as MenuItemType, OrderItem, Person, Restaurant } from '@/lib/types';
 import { initialRestaurants } from '@/lib/placeholder-data';
 import { PeoplePanel } from './PeoplePanel';
-import { MenuPanel } from './MenuPanel';
 import { OrdersPanel } from './OrdersPanel';
 import { SummaryPanel } from './SummaryPanel';
 import { RestaurantPanel } from './RestaurantPanel';
@@ -251,8 +250,6 @@ export default function BillSplitterPro() {
             onAddRestaurant={handleAddRestaurant}
             onSelectRestaurant={handleSelectRestaurant}
             onDeleteRestaurant={handleDeleteRestaurant}
-          />
-          <MenuPanel
             menu={activeMenu}
             people={billState.people}
             onAddMenuItem={handleAddMenuItem}
