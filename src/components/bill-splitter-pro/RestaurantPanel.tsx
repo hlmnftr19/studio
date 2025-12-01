@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import type { Restaurant, MenuItem, Person } from '@/lib/types';
+import type { Restaurant, MenuItem } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Separator } from '../ui/separator';
-import { AssignItemDialog } from './AssignItemDialog';
 import { formatCurrency, cn } from '@/lib/utils';
 
 
@@ -36,10 +35,10 @@ type RestaurantPanelProps = {
   onSelectRestaurant: (id: string) => void;
   onDeleteRestaurant: (id: string) => void;
   menu: MenuItem[];
-  people: Person[];
   onAddMenuItem: (name: string, price: number) => void;
   onUpdateMenuItem: (id: string, name: string, price: number) => void;
-  onAssignItem: (menuItemId: string, personIds: string[]) => void;
+  onSelectItem: (menuItemId: string) => void;
+  selectedMenuItemId: string | null;
   disabled?: boolean;
 };
 
@@ -50,10 +49,10 @@ export function RestaurantPanel({
   onSelectRestaurant,
   onDeleteRestaurant,
   menu,
-  people,
   onAddMenuItem,
   onUpdateMenuItem,
-  onAssignItem,
+  onSelectItem,
+  selectedMenuItemId,
   disabled = false
 }: RestaurantPanelProps) {
   const [newRestaurantName, setNewRestaurantName] = useState('');
@@ -65,7 +64,6 @@ export function RestaurantPanel({
   const [newItemPrice, setNewItemPrice] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
-  const [assigningItem, setAssigningItem] = useState<MenuItem | null>(null);
 
   const activeRestaurant = restaurants.find(r => r.id === activeRestaurantId);
 
@@ -186,14 +184,20 @@ export function RestaurantPanel({
           <ScrollArea className="h-64 w-full pr-4">
             <div className="space-y-2">
               {filteredMenu.map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50 group">
+                <div 
+                  key={item.id} 
+                  className={cn(
+                    "flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50 group cursor-pointer",
+                    selectedMenuItemId === item.id && "bg-primary/20 hover:bg-primary/30"
+                  )}
+                  onClick={() => onSelectItem(item.id)}
+                >
                   <div>
                     <p className="font-medium">{item.name}</p>
                     <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                   </div>
                   <div className="flex items-center">
-                    <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100" onClick={() => startEditingMenuItem(item)}><Pencil className="h-4 w-4"/></Button>
-                    <Button variant="outline" size="sm" onClick={() => setAssigningItem(item)}>Tetapkan</Button>
+                    <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); startEditingMenuItem(item); }}><Pencil className="h-4 w-4"/></Button>
                   </div>
                 </div>
               ))}
@@ -215,14 +219,15 @@ export function RestaurantPanel({
           
           <div className="mt-4 pt-4 border-t">
             <form onSubmit={handleAddOrUpdateMenuItem} className="space-y-2">
+              <h4 className="text-sm font-medium">{editingItem ? "Perbarui Item" : "Tambah Item Baru"}</h4>
               <Input
-                placeholder={editingItem ? "Nama Item Baru" : "Nama Item"}
+                placeholder="Nama Item"
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
               />
               <Input
                 type="number"
-                placeholder={editingItem ? "Harga Baru" : "Harga"}
+                placeholder="Harga"
                 value={newItemPrice}
                 onChange={(e) => setNewItemPrice(e.target.value)}
                 step="0.01"
@@ -260,18 +265,6 @@ export function RestaurantPanel({
             </AlertDialogContent>
         </AlertDialog>
     )}
-
-    {assigningItem && (
-        <AssignItemDialog
-          item={assigningItem}
-          people={people}
-          onAssign={(personIds) => {
-            onAssignItem(assigningItem.id, personIds);
-            setAssigningItem(null);
-          }}
-          onOpenChange={() => setAssigningItem(null)}
-        />
-      )}
     </>
   );
 }

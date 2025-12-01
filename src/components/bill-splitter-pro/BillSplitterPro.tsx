@@ -26,6 +26,7 @@ const initialBillState: BillState = {
 export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [isMounted, setIsMounted] = useState(false);
+  const [selectedMenuItemId, setSelectedMenuItemId] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -95,7 +96,8 @@ export default function BillSplitterPro() {
 
     const taxAmount = totalSubtotal * (billState.costs.tax / 100);
     const discountAmount = totalSubtotal * (billState.costs.discount / 100);
-    const totalSharedCosts = taxAmount - discountAmount + billState.costs.service + billState.costs.other;
+    const serviceCharge = totalSubtotal > 0 ? (billState.costs.service / 100) * totalSubtotal : 0;
+    const totalSharedCosts = taxAmount - discountAmount + serviceCharge + billState.costs.other;
 
     const summary = billState.people.map(p => {
       const subtotal = personSubtotals[p.id] || 0;
@@ -182,6 +184,7 @@ export default function BillSplitterPro() {
     handleStateChange(draft => {
       draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds });
     });
+    setSelectedMenuItemId(null); // Clear selection after assigning
   };
   
   const handleRemoveOrder = (orderId: string) => {
@@ -198,6 +201,7 @@ export default function BillSplitterPro() {
   
   const handleReset = () => {
     setBillState(initialBillState);
+    setSelectedMenuItemId(null);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
     toast({ title: "Tagihan Dihapus", description: "Tagihan telah diatur ulang ke keadaan semula." });
   }
@@ -215,6 +219,7 @@ export default function BillSplitterPro() {
       draft.activeRestaurantId = id;
       draft.orders = []; // Reset orders when changing restaurant
     });
+    setSelectedMenuItemId(null);
   };
 
   const handleDeleteRestaurant = (id: string) => {
@@ -226,6 +231,15 @@ export default function BillSplitterPro() {
       }
     });
   };
+  
+  const handleToggleSelectItem = (menuItemId: string) => {
+    setSelectedMenuItemId(prevId => prevId === menuItemId ? null : menuItemId);
+  }
+
+  const selectedMenuItem = useMemo(() => {
+    if (!selectedMenuItemId) return null;
+    return activeMenu.find(item => item.id === selectedMenuItemId) ?? null;
+  }, [selectedMenuItemId, activeMenu]);
 
   if (!isMounted) {
     return (
@@ -251,10 +265,10 @@ export default function BillSplitterPro() {
             onSelectRestaurant={handleSelectRestaurant}
             onDeleteRestaurant={handleDeleteRestaurant}
             menu={activeMenu}
-            people={billState.people}
             onAddMenuItem={handleAddMenuItem}
             onUpdateMenuItem={handleUpdateMenuItem}
-            onAssignItem={handleAssignItem}
+            onSelectItem={handleToggleSelectItem}
+            selectedMenuItemId={selectedMenuItemId}
             disabled={!billState.activeRestaurantId}
           />
         </SidebarContent>
@@ -268,6 +282,11 @@ export default function BillSplitterPro() {
                       <PanelLeft />
                   </Button>
               </SidebarTrigger>
+               <SidebarTrigger asChild className="hidden md:flex">
+                  <Button variant="ghost" size="icon">
+                      <PanelLeft />
+                  </Button>
+              </SidebarTrigger>
             </div>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
@@ -277,6 +296,9 @@ export default function BillSplitterPro() {
                 menu={activeMenu}
                 orders={billState.orders}
                 onRemoveOrder={handleRemoveOrder}
+                selectedMenuItem={selectedMenuItem}
+                onAssignItem={handleAssignItem}
+                onCancelAssign={() => setSelectedMenuItemId(null)}
               />
               <SummaryPanel
                 costs={billState.costs}
