@@ -80,12 +80,12 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
                 <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="e.g., 10" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="service">Service/Shipping ($)</Label>
-                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="e.g., 5" />
+                <Label htmlFor="service">Service/Shipping</Label>
+                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="e.g., 5000" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="other">Other Costs ($)</Label>
-                <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="e.g., 2.50" />
+                <Label htmlFor="other">Other Costs</Label>
+                <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="e.g., 2500" />
             </div>
         </div>
 
