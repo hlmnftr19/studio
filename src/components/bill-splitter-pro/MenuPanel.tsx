@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AssignItemDialog } from './AssignItemDialog';
 import { formatCurrency } from '@/lib/utils';
 import { ChefHat, PlusCircle, Search, Pencil, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 type MenuPanelProps = {
   menu: MenuItem[];
@@ -16,9 +17,10 @@ type MenuPanelProps = {
   onAddMenuItem: (name: string, price: number) => void;
   onUpdateMenuItem: (id: string, name: string, price: number) => void;
   onAssignItem: (menuItemId: string, personIds: string[]) => void;
+  disabled?: boolean;
 };
 
-export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAssignItem }: MenuPanelProps) {
+export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAssignItem, disabled = false }: MenuPanelProps) {
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,12 +60,12 @@ export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAss
   
   return (
     <>
-      <Card>
+      <Card className={cn(disabled && "bg-muted/50")}>
         <CardHeader>
-          <CardTitle>2. Item Menu</CardTitle>
+          <CardTitle>3. Item Menu</CardTitle>
           <CardDescription>Tambahkan item dari menu dan tetapkan ke orang.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className={cn(disabled && "pointer-events-none opacity-50")}>
           <div className="relative mb-4">
              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -89,10 +91,17 @@ export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAss
                   </div>
                 </div>
               ))}
-              {filteredMenu.length === 0 && (
+              {menu.length > 0 && filteredMenu.length === 0 && (
+                 <div className="text-center py-8 text-muted-foreground">
+                    <Search className="mx-auto h-8 w-8 mb-2"/>
+                    <p>Tidak ada item menu yang cocok.</p>
+                </div>
+              )}
+              {menu.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                     <ChefHat className="mx-auto h-8 w-8 mb-2"/>
-                    <p>Tidak ada item menu yang cocok.</p>
+                    <p>Belum ada item menu.</p>
+                    <p className="text-xs">Tambahkan item menggunakan formulir di bawah ini.</p>
                 </div>
               )}
             </div>
@@ -114,7 +123,7 @@ export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAss
               />
               <div className="flex gap-2">
                 <Button type="submit" className="w-full">
-                  {editingItem ? 'Perbarui' : <><PlusCircle className="mr-2 h-4 w-4" /> Tambah</>}
+                  {editingItem ? 'Perbarui Item' : <><PlusCircle className="mr-2 h-4 w-4" /> Tambah Item</>}
                 </Button>
                 {editingItem && (
                   <Button variant="ghost" onClick={cancelEditing} className="w-full">

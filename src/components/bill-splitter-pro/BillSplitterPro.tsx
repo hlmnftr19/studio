@@ -7,12 +7,12 @@ import { PeoplePanel } from './PeoplePanel';
 import { MenuPanel } from './MenuPanel';
 import { OrdersPanel } from './OrdersPanel';
 import { SummaryPanel } from './SummaryPanel';
-import { RestaurantManager } from './RestaurantManager';
+import { RestaurantPanel } from './RestaurantPanel';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft, Settings } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
@@ -27,7 +27,6 @@ const initialBillState: BillState = {
 export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [isMounted, setIsMounted] = useState(false);
-  const [isRestaurantManagerOpen, setRestaurantManagerOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -210,7 +209,6 @@ export default function BillSplitterPro() {
       draft.restaurants.push(newRestaurant);
       draft.activeRestaurantId = newRestaurant.id;
     });
-    setRestaurantManagerOpen(false);
   };
 
   const handleSelectRestaurant = (id: string) => {
@@ -247,12 +245,20 @@ export default function BillSplitterPro() {
             onAddPerson={handleAddPerson}
             onRemovePerson={handleRemovePerson}
           />
+          <RestaurantPanel
+            restaurants={billState.restaurants}
+            activeRestaurantId={billState.activeRestaurantId}
+            onAddRestaurant={handleAddRestaurant}
+            onSelectRestaurant={handleSelectRestaurant}
+            onDeleteRestaurant={handleDeleteRestaurant}
+          />
           <MenuPanel
             menu={activeMenu}
             people={billState.people}
             onAddMenuItem={handleAddMenuItem}
             onUpdateMenuItem={handleUpdateMenuItem}
             onAssignItem={handleAssignItem}
+            disabled={!billState.activeRestaurantId}
           />
         </SidebarContent>
       </Sidebar>
@@ -260,10 +266,6 @@ export default function BillSplitterPro() {
         <header className="flex items-center justify-between p-4 border-b">
             <h1 className="text-xl font-bold">BagiRata Pro</h1>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setRestaurantManagerOpen(true)}>
-                <Settings className="h-4 w-4 mr-2" />
-                Kelola Restoran
-              </Button>
               <SidebarTrigger asChild className="md:hidden">
                   <Button variant="ghost" size="icon">
                       <PanelLeft />
@@ -290,16 +292,6 @@ export default function BillSplitterPro() {
             </div>
         </main>
       </SidebarInset>
-      {isRestaurantManagerOpen && (
-        <RestaurantManager
-          restaurants={billState.restaurants}
-          activeRestaurantId={billState.activeRestaurantId}
-          onAddRestaurant={handleAddRestaurant}
-          onSelectRestaurant={handleSelectRestaurant}
-          onDeleteRestaurant={handleDeleteRestaurant}
-          onOpenChange={setRestaurantManagerOpen}
-        />
-      )}
     </SidebarProvider>
   );
 }

@@ -42,7 +42,7 @@ export function PeoplePanel({ people, onAddPerson, onRemovePerson }: PeoplePanel
             <UserPlus className="h-4 w-4" />
           </Button>
         </form>
-        <ScrollArea className="h-48">
+        <ScrollArea className="h-40">
           <div className="space-y-2 pr-4">
             {people.map((person) => (
               <div
