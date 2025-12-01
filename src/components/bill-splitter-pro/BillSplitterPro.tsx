@@ -1,0 +1,218 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import type { BillState, CalculatedEntry, MenuItem as MenuItemType, OrderItem, Person } from '@/lib/types';
+import { initialMenu } from '@/lib/placeholder-data';
+import { PeoplePanel } from './PeoplePanel';
+import { MenuPanel } from './MenuPanel';
+import { OrdersPanel } from './OrdersPanel';
+import { SummaryPanel } from './SummaryPanel';
+import { useToast } from '@/hooks/use-toast';
+import { produce } from 'immer';
+
+const LOCAL_STORAGE_KEY = 'billSplitterProState';
+
+const initialBillState: BillState = {
+  people: [{ id: 'person-1', name: 'You' }],
+  menu: initialMenu,
+  orders: [],
+  costs: { tax: 8, discount: 0, service: 15, other: 0 },
+};
+
+export default function BillSplitterPro() {
+  const [billState, setBillState] = useState<BillState>(initialBillState);
+  const [isMounted, setIsMounted] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    try {
+      const savedState = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedState) {
+        const parsedState = JSON.parse(savedState);
+        // Basic validation to avoid corrupt state
+        if (parsedState.people && parsedState.menu && parsedState.orders && parsedState.costs) {
+          setBillState(parsedState);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load state from localStorage", error);
+    } finally {
+      setIsMounted(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isMounted) {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(billState));
+      } catch (error) {
+        console.error("Failed to save state to localStorage", error);
+      }
+    }
+  }, [billState, isMounted]);
+
+  const handleStateChange = useCallback((updater: (draft: BillState) => void) => {
+    setBillState(produce(updater));
+  }, []);
+
+  const calculatedTotals = useMemo((): { summary: CalculatedEntry[], grandTotal: number } => {
+    const personSubtotals: Record<string, number> = {};
+    billState.people.forEach(p => personSubtotals[p.id] = 0);
+
+    billState.orders.forEach(order => {
+      const menuItem = billState.menu.find(m => m.id === order.menuItemId);
+      if (menuItem && order.personIds.length > 0) {
+        const sharePrice = menuItem.price / order.personIds.length;
+        order.personIds.forEach(personId => {
+          if (personSubtotals[personId] !== undefined) {
+            personSubtotals[personId] += sharePrice;
+          }
+        });
+      }
+    });
+
+    const totalSubtotal = Object.values(personSubtotals).reduce((sum, val) => sum + val, 0);
+
+    if (totalSubtotal === 0) {
+      const summary = billState.people.map(p => ({
+        personId: p.id,
+        personName: p.name,
+        subtotal: 0,
+        sharedCosts: 0,
+        total: 0,
+        rounded: 0,
+      }));
+      return { summary, grandTotal: 0 };
+    }
+
+    const taxAmount = totalSubtotal * (billState.costs.tax / 100);
+    const discountAmount = totalSubtotal * (billState.costs.discount / 100);
+    const totalSharedCosts = taxAmount - discountAmount + billState.costs.service + billState.costs.other;
+
+    const summary = billState.people.map(p => {
+      const subtotal = personSubtotals[p.id] || 0;
+      const proportionalShare = totalSubtotal > 0 ? subtotal / totalSubtotal : 0;
+      const sharedCosts = totalSharedCosts * proportionalShare;
+      const total = subtotal + sharedCosts;
+      return {
+        personId: p.id,
+        personName: p.name,
+        subtotal,
+        sharedCosts,
+        total,
+        rounded: Math.ceil(total),
+      };
+    });
+
+    const grandTotal = summary.reduce((sum, entry) => sum + entry.total, 0);
+
+    return { summary, grandTotal };
+  }, [billState]);
+
+  const handleAddPerson = (name: string) => {
+    if (!name.trim()) {
+      toast({ variant: "destructive", title: "Invalid Name", description: "Person's name cannot be empty." });
+      return;
+    }
+    if (billState.people.some(p => p.name.toLowerCase() === name.trim().toLowerCase())) {
+      toast({ variant: "destructive", title: "Duplicate Name", description: "A person with this name already exists." });
+      return;
+    }
+    handleStateChange(draft => {
+      draft.people.push({ id: `person-${Date.now()}`, name: name.trim() });
+    });
+  };
+
+  const handleRemovePerson = (id: string) => {
+    if (billState.people.length <= 1) {
+      toast({ variant: "destructive", title: "Cannot Remove", description: "At least one person must be on the bill." });
+      return;
+    }
+    handleStateChange(draft => {
+      draft.people = draft.people.filter(p => p.id !== id);
+      draft.orders.forEach(order => {
+        order.personIds = order.personIds.filter(personId => personId !== id);
+      });
+      // Clean up orders that no longer have anyone assigned
+      draft.orders = draft.orders.filter(order => order.personIds.length > 0);
+    });
+  };
+
+  const handleAddMenuItem = (name: string, price: number) => {
+    if (!name.trim() || price <= 0) {
+      toast({ variant: "destructive", title: "Invalid Item", description: "Please provide a valid name and price." });
+      return;
+    }
+    handleStateChange(draft => {
+      draft.menu.push({ id: `menu-${Date.now()}`, name: name.trim(), price });
+    });
+  };
+
+  const handleAssignItem = (menuItemId: string, personIds: string[]) => {
+    if (personIds.length === 0) {
+      toast({ variant: "destructive", title: "No one selected", description: "Please assign the item to at least one person." });
+      return;
+    }
+    handleStateChange(draft => {
+      draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds });
+    });
+  };
+  
+  const handleRemoveOrder = (orderId: string) => {
+    handleStateChange(draft => {
+        draft.orders = draft.orders.filter(order => order.id !== orderId);
+    });
+  };
+
+  const handleCostsChange = (newCosts: Partial<typeof billState.costs>) => {
+    handleStateChange(draft => {
+      draft.costs = { ...draft.costs, ...newCosts };
+    });
+  };
+  
+  const handleReset = () => {
+    setBillState(initialBillState);
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    toast({ title: "Bill Cleared", description: "The bill has been reset to its initial state." });
+  }
+
+  if (!isMounted) {
+    return null; // or a loading spinner
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,_1.5fr)_minmax(0,_2fr)_minmax(0,_1.75fr)] gap-6 items-start">
+      <div className="space-y-6">
+        <MenuPanel
+          menu={billState.menu}
+          people={billState.people}
+          onAddMenuItem={handleAddMenuItem}
+          onAssignItem={handleAssignItem}
+        />
+      </div>
+      <div className="space-y-6">
+        <OrdersPanel
+          people={billState.people}
+          menu={billState.menu}
+          orders={billState.orders}
+          onRemoveOrder={handleRemoveOrder}
+        />
+      </div>
+      <div className="space-y-6">
+        <PeoplePanel
+          people={billState.people}
+          onAddPerson={handleAddPerson}
+          onRemovePerson={handleRemovePerson}
+        />
+        <SummaryPanel
+          costs={billState.costs}
+          summaryData={calculatedTotals.summary}
+          grandTotal={calculatedTotals.grandTotal}
+          onCostsChange={handleCostsChange}
+          onReset={handleReset}
+          fullBillState={billState}
+        />
+      </div>
+    </div>
+  );
+}
