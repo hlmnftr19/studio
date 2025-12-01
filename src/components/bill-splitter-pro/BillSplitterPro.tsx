@@ -9,6 +9,9 @@ import { OrdersPanel } from './OrdersPanel';
 import { SummaryPanel } from './SummaryPanel';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
+import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger, SidebarHeader } from '@/components/ui/sidebar';
+import { Button } from '../ui/button';
+import { PanelLeft } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
@@ -177,42 +180,58 @@ export default function BillSplitterPro() {
   }
 
   if (!isMounted) {
-    return null; // or a loading spinner
+    return (
+        <div className="p-4">
+            <p>Memuat...</p>
+        </div>
+    );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,_1.5fr)_minmax(0,_2fr)_minmax(0,_1.75fr)] gap-6 items-start">
-      <div className="space-y-6">
-        <MenuPanel
-          menu={billState.menu}
-          people={billState.people}
-          onAddMenuItem={handleAddMenuItem}
-          onAssignItem={handleAssignItem}
-        />
-      </div>
-      <div className="space-y-6">
-        <OrdersPanel
-          people={billState.people}
-          menu={billState.menu}
-          orders={billState.orders}
-          onRemoveOrder={handleRemoveOrder}
-        />
-      </div>
-      <div className="space-y-6">
-        <PeoplePanel
-          people={billState.people}
-          onAddPerson={handleAddPerson}
-          onRemovePerson={handleRemovePerson}
-        />
-        <SummaryPanel
-          costs={billState.costs}
-          summaryData={calculatedTotals.summary}
-          grandTotal={calculatedTotals.grandTotal}
-          onCostsChange={handleCostsChange}
-          onReset={handleReset}
-          fullBillState={billState}
-        />
-      </div>
-    </div>
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarContent className="p-2 space-y-4">
+          <PeoplePanel
+            people={billState.people}
+            onAddPerson={handleAddPerson}
+            onRemovePerson={handleRemovePerson}
+          />
+          <MenuPanel
+            menu={billState.menu}
+            people={billState.people}
+            onAddMenuItem={handleAddMenuItem}
+            onAssignItem={handleAssignItem}
+          />
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex items-center justify-between p-4 border-b md:hidden">
+            <h1 className="text-xl font-bold">BagiRata Pro</h1>
+            <SidebarTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <PanelLeft />
+                </Button>
+            </SidebarTrigger>
+        </header>
+        <main className="p-4 md:p-6 lg:p-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+              <OrdersPanel
+                people={billState.people}
+                menu={billState.menu}
+                orders={billState.orders}
+                onRemoveOrder={handleRemoveOrder}
+              />
+              <SummaryPanel
+                costs={billState.costs}
+                summaryData={calculatedTotals.summary}
+                grandTotal={calculatedTotals.grandTotal}
+                onCostsChange={handleCostsChange}
+                onReset={handleReset}
+                fullBillState={billState}
+              />
+            </div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

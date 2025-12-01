@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserPlus, X } from 'lucide-react';
+import { ScrollArea } from '../ui/scroll-area';
 
 type PeoplePanelProps = {
   people: Person[];
@@ -41,25 +42,27 @@ export function PeoplePanel({ people, onAddPerson, onRemovePerson }: PeoplePanel
             <UserPlus className="h-4 w-4" />
           </Button>
         </form>
-        <div className="space-y-2">
-          {people.map((person) => (
-            <div
-              key={person.id}
-              className="flex items-center justify-between p-2 rounded-md bg-secondary"
-            >
-              <span className="font-medium text-secondary-foreground">{person.name}</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => onRemovePerson(person.id)}
-                aria-label={`Hapus ${person.name}`}
+        <ScrollArea className="h-48">
+          <div className="space-y-2 pr-4">
+            {people.map((person) => (
+              <div
+                key={person.id}
+                className="flex items-center justify-between p-2 rounded-md bg-secondary"
               >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-        </div>
+                <span className="font-medium text-secondary-foreground">{person.name}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => onRemovePerson(person.id)}
+                  aria-label={`Hapus ${person.name}`}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
       </CardContent>
     </Card>
   );

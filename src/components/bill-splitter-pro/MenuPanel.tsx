@@ -58,7 +58,7 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
             />
           </div>
           
-          <ScrollArea className="h-72 w-full pr-4">
+          <ScrollArea className="h-64 w-full pr-4">
             <div className="space-y-2">
               {filteredMenu.map((item) => (
                 <div key={item.id} className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50">
@@ -72,7 +72,7 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
               {filteredMenu.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                     <ChefHat className="mx-auto h-8 w-8 mb-2"/>
-                    <p>Tidak ada item menu yang cocok dengan pencarian Anda.</p>
+                    <p>Tidak ada item menu yang cocok.</p>
                 </div>
               )}
             </div>
@@ -94,7 +94,7 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
                   step="0.01"
                 />
                 <div className="flex gap-2">
-                  <Button type="submit" className="w-full">Tambah Item</Button>
+                  <Button type="submit" className="w-full">Tambah</Button>
                   <Button variant="ghost" onClick={() => setIsAdding(false)} className="w-full">Batal</Button>
                 </div>
               </form>
