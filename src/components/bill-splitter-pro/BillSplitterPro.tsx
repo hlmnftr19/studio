@@ -1,23 +1,25 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import type { BillState, CalculatedEntry, MenuItem as MenuItemType, OrderItem, Person } from '@/lib/types';
-import { initialMenu } from '@/lib/placeholder-data';
+import type { BillState, CalculatedEntry, MenuItem as MenuItemType, OrderItem, Person, Restaurant } from '@/lib/types';
+import { initialRestaurants } from '@/lib/placeholder-data';
 import { PeoplePanel } from './PeoplePanel';
 import { MenuPanel } from './MenuPanel';
 import { OrdersPanel } from './OrdersPanel';
 import { SummaryPanel } from './SummaryPanel';
+import { RestaurantManager } from './RestaurantManager';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
-import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger, SidebarHeader } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft } from 'lucide-react';
+import { PanelLeft, Settings } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
 const initialBillState: BillState = {
   people: [{ id: 'person-1', name: 'Anda' }],
-  menu: initialMenu,
+  restaurants: initialRestaurants,
+  activeRestaurantId: initialRestaurants[0]?.id || null,
   orders: [],
   costs: { tax: 8, discount: 0, service: 15, other: 0 },
 };
@@ -25,6 +27,7 @@ const initialBillState: BillState = {
 export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [isMounted, setIsMounted] = useState(false);
+  const [isRestaurantManagerOpen, setRestaurantManagerOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -32,8 +35,7 @@ export default function BillSplitterPro() {
       const savedState = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (savedState) {
         const parsedState = JSON.parse(savedState);
-        // Basic validation to avoid corrupt state
-        if (parsedState.people && parsedState.menu && parsedState.orders && parsedState.costs) {
+        if (parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
           setBillState(parsedState);
         }
       }
@@ -54,6 +56,11 @@ export default function BillSplitterPro() {
     }
   }, [billState, isMounted]);
 
+  const activeMenu = useMemo(() => {
+    const activeRestaurant = billState.restaurants.find(r => r.id === billState.activeRestaurantId);
+    return activeRestaurant ? activeRestaurant.menu : [];
+  }, [billState.restaurants, billState.activeRestaurantId]);
+
   const handleStateChange = useCallback((updater: (draft: BillState) => void) => {
     setBillState(produce(updater));
   }, []);
@@ -63,7 +70,7 @@ export default function BillSplitterPro() {
     billState.people.forEach(p => personSubtotals[p.id] = 0);
 
     billState.orders.forEach(order => {
-      const menuItem = billState.menu.find(m => m.id === order.menuItemId);
+      const menuItem = activeMenu.find(m => m.id === order.menuItemId);
       if (menuItem && order.personIds.length > 0) {
         const sharePrice = menuItem.price / order.personIds.length;
         order.personIds.forEach(personId => {
@@ -110,7 +117,7 @@ export default function BillSplitterPro() {
     const grandTotal = summary.reduce((sum, entry) => sum + entry.total, 0);
 
     return { summary, grandTotal };
-  }, [billState]);
+  }, [billState, activeMenu]);
 
   const handleAddPerson = (name: string) => {
     if (!name.trim()) {
@@ -136,7 +143,6 @@ export default function BillSplitterPro() {
       draft.orders.forEach(order => {
         order.personIds = order.personIds.filter(personId => personId !== id);
       });
-      // Clean up orders that no longer have anyone assigned
       draft.orders = draft.orders.filter(order => order.personIds.length > 0);
     });
   };
@@ -147,10 +153,29 @@ export default function BillSplitterPro() {
       return;
     }
     handleStateChange(draft => {
-      draft.menu.push({ id: `menu-${Date.now()}`, name: name.trim(), price });
+      const activeRestaurant = draft.restaurants.find(r => r.id === draft.activeRestaurantId);
+      if (activeRestaurant) {
+        activeRestaurant.menu.push({ id: `menu-${Date.now()}`, name: name.trim(), price });
+      }
     });
   };
 
+  const handleUpdateMenuItem = (id: string, name: string, price: number) => {
+    if (!name.trim() || price <= 0) {
+      toast({ variant: "destructive", title: "Item Tidak Valid", description: "Harap berikan nama dan harga yang valid." });
+      return;
+    }
+    handleStateChange(draft => {
+      const activeRestaurant = draft.restaurants.find(r => r.id === draft.activeRestaurantId);
+      if (activeRestaurant) {
+        const itemIndex = activeRestaurant.menu.findIndex(item => item.id === id);
+        if (itemIndex > -1) {
+          activeRestaurant.menu[itemIndex] = { ...activeRestaurant.menu[itemIndex], name, price };
+        }
+      }
+    });
+  };
+  
   const handleAssignItem = (menuItemId: string, personIds: string[]) => {
     if (personIds.length === 0) {
       toast({ variant: "destructive", title: "Tidak ada yang dipilih", description: "Harap tetapkan item ke setidaknya satu orang." });
@@ -179,6 +204,32 @@ export default function BillSplitterPro() {
     toast({ title: "Tagihan Dihapus", description: "Tagihan telah diatur ulang ke keadaan semula." });
   }
 
+  const handleAddRestaurant = (name: string) => {
+    handleStateChange(draft => {
+      const newRestaurant: Restaurant = { id: `resto-${Date.now()}`, name, menu: [] };
+      draft.restaurants.push(newRestaurant);
+      draft.activeRestaurantId = newRestaurant.id;
+    });
+    setRestaurantManagerOpen(false);
+  };
+
+  const handleSelectRestaurant = (id: string) => {
+    handleStateChange(draft => {
+      draft.activeRestaurantId = id;
+      draft.orders = []; // Reset orders when changing restaurant
+    });
+  };
+
+  const handleDeleteRestaurant = (id: string) => {
+    handleStateChange(draft => {
+      draft.restaurants = draft.restaurants.filter(r => r.id !== id);
+      if (draft.activeRestaurantId === id) {
+        draft.activeRestaurantId = draft.restaurants[0]?.id || null;
+        draft.orders = [];
+      }
+    });
+  };
+
   if (!isMounted) {
     return (
         <div className="p-4">
@@ -197,27 +248,34 @@ export default function BillSplitterPro() {
             onRemovePerson={handleRemovePerson}
           />
           <MenuPanel
-            menu={billState.menu}
+            menu={activeMenu}
             people={billState.people}
             onAddMenuItem={handleAddMenuItem}
+            onUpdateMenuItem={handleUpdateMenuItem}
             onAssignItem={handleAssignItem}
           />
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="flex items-center justify-between p-4 border-b md:hidden">
+        <header className="flex items-center justify-between p-4 border-b">
             <h1 className="text-xl font-bold">BagiRata Pro</h1>
-            <SidebarTrigger asChild>
-                <Button variant="ghost" size="icon">
-                    <PanelLeft />
-                </Button>
-            </SidebarTrigger>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setRestaurantManagerOpen(true)}>
+                <Settings className="h-4 w-4 mr-2" />
+                Kelola Restoran
+              </Button>
+              <SidebarTrigger asChild className="md:hidden">
+                  <Button variant="ghost" size="icon">
+                      <PanelLeft />
+                  </Button>
+              </SidebarTrigger>
+            </div>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+            <div className="grid grid-cols-1 gap-6 items-start">
               <OrdersPanel
                 people={billState.people}
-                menu={billState.menu}
+                menu={activeMenu}
                 orders={billState.orders}
                 onRemoveOrder={handleRemoveOrder}
               />
@@ -232,6 +290,16 @@ export default function BillSplitterPro() {
             </div>
         </main>
       </SidebarInset>
+      {isRestaurantManagerOpen && (
+        <RestaurantManager
+          restaurants={billState.restaurants}
+          activeRestaurantId={billState.activeRestaurantId}
+          onAddRestaurant={handleAddRestaurant}
+          onSelectRestaurant={handleSelectRestaurant}
+          onDeleteRestaurant={handleDeleteRestaurant}
+          onOpenChange={setRestaurantManagerOpen}
+        />
+      )}
     </SidebarProvider>
   );
 }

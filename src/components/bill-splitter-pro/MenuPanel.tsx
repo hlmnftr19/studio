@@ -8,20 +8,21 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AssignItemDialog } from './AssignItemDialog';
 import { formatCurrency } from '@/lib/utils';
-import { ChefHat, PlusCircle, Search } from 'lucide-react';
+import { ChefHat, PlusCircle, Search, Pencil, X } from 'lucide-react';
 
 type MenuPanelProps = {
   menu: MenuItem[];
   people: Person[];
   onAddMenuItem: (name: string, price: number) => void;
+  onUpdateMenuItem: (id: string, name: string, price: number) => void;
   onAssignItem: (menuItemId: string, personIds: string[]) => void;
 };
 
-export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPanelProps) {
+export function MenuPanel({ menu, people, onAddMenuItem, onUpdateMenuItem, onAssignItem }: MenuPanelProps) {
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [isAdding, setIsAdding] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [assigningItem, setAssigningItem] = useState<MenuItem | null>(null);
 
   const filteredMenu = useMemo(() => {
@@ -30,13 +31,29 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
     ).sort((a, b) => a.name.localeCompare(b.name));
   }, [menu, searchTerm]);
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAddOrUpdate = (e: React.FormEvent) => {
     e.preventDefault();
     const price = parseFloat(newItemPrice);
-    onAddMenuItem(newItemName, price);
+    if (editingItem) {
+      onUpdateMenuItem(editingItem.id, newItemName, price);
+      setEditingItem(null);
+    } else {
+      onAddMenuItem(newItemName, price);
+    }
     setNewItemName('');
     setNewItemPrice('');
-    setIsAdding(false);
+  };
+
+  const startEditing = (item: MenuItem) => {
+    setEditingItem(item);
+    setNewItemName(item.name);
+    setNewItemPrice(item.price.toString());
+  };
+
+  const cancelEditing = () => {
+    setEditingItem(null);
+    setNewItemName('');
+    setNewItemPrice('');
   };
   
   return (
@@ -61,12 +78,15 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
           <ScrollArea className="h-64 w-full pr-4">
             <div className="space-y-2">
               {filteredMenu.map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50">
+                <div key={item.id} className="flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50 group">
                   <div>
                     <p className="font-medium">{item.name}</p>
                     <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setAssigningItem(item)}>Tetapkan</Button>
+                  <div className="flex items-center">
+                    <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100" onClick={() => startEditing(item)}><Pencil className="h-4 w-4"/></Button>
+                    <Button variant="outline" size="sm" onClick={() => setAssigningItem(item)}>Tetapkan</Button>
+                  </div>
                 </div>
               ))}
               {filteredMenu.length === 0 && (
@@ -79,30 +99,30 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
           </ScrollArea>
           
           <div className="mt-4 pt-4 border-t">
-            {isAdding ? (
-              <form onSubmit={handleAdd} className="space-y-2">
-                <Input
-                  placeholder="Nama Item"
-                  value={newItemName}
-                  onChange={(e) => setNewItemName(e.target.value)}
-                />
-                <Input
-                  type="number"
-                  placeholder="Harga"
-                  value={newItemPrice}
-                  onChange={(e) => setNewItemPrice(e.target.value)}
-                  step="0.01"
-                />
-                <div className="flex gap-2">
-                  <Button type="submit" className="w-full">Tambah</Button>
-                  <Button variant="ghost" onClick={() => setIsAdding(false)} className="w-full">Batal</Button>
-                </div>
-              </form>
-            ) : (
-              <Button variant="outline" onClick={() => setIsAdding(true)} className="w-full">
-                <PlusCircle className="mr-2 h-4 w-4" /> Tambah Item Kustom
-              </Button>
-            )}
+            <form onSubmit={handleAddOrUpdate} className="space-y-2">
+              <Input
+                placeholder={editingItem ? "Nama Item Baru" : "Nama Item"}
+                value={newItemName}
+                onChange={(e) => setNewItemName(e.target.value)}
+              />
+              <Input
+                type="number"
+                placeholder={editingItem ? "Harga Baru" : "Harga"}
+                value={newItemPrice}
+                onChange={(e) => setNewItemPrice(e.target.value)}
+                step="0.01"
+              />
+              <div className="flex gap-2">
+                <Button type="submit" className="w-full">
+                  {editingItem ? 'Perbarui' : <><PlusCircle className="mr-2 h-4 w-4" /> Tambah</>}
+                </Button>
+                {editingItem && (
+                  <Button variant="ghost" onClick={cancelEditing} className="w-full">
+                    <X className="mr-2 h-4 w-4" /> Batal
+                  </Button>
+                )}
+              </div>
+            </form>
           </div>
         </CardContent>
       </Card>

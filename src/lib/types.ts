@@ -23,9 +23,16 @@ export interface Costs {
   other: number;
 }
 
+export interface Restaurant {
+  id: string;
+  name: string;
+  menu: MenuItem[];
+}
+
 export interface BillState {
   people: Person[];
-  menu: MenuItem[];
+  restaurants: Restaurant[];
+  activeRestaurantId: string | null;
   orders: OrderItem[];
   costs: Costs;
 }
