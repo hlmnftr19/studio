@@ -13,7 +13,7 @@ import { produce } from 'immer';
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
 const initialBillState: BillState = {
-  people: [{ id: 'person-1', name: 'You' }],
+  people: [{ id: 'person-1', name: 'Anda' }],
   menu: initialMenu,
   orders: [],
   costs: { tax: 8, discount: 0, service: 15, other: 0 },
@@ -111,11 +111,11 @@ export default function BillSplitterPro() {
 
   const handleAddPerson = (name: string) => {
     if (!name.trim()) {
-      toast({ variant: "destructive", title: "Invalid Name", description: "Person's name cannot be empty." });
+      toast({ variant: "destructive", title: "Nama Tidak Valid", description: "Nama orang tidak boleh kosong." });
       return;
     }
     if (billState.people.some(p => p.name.toLowerCase() === name.trim().toLowerCase())) {
-      toast({ variant: "destructive", title: "Duplicate Name", description: "A person with this name already exists." });
+      toast({ variant: "destructive", title: "Nama Duplikat", description: "Seseorang dengan nama ini sudah ada." });
       return;
     }
     handleStateChange(draft => {
@@ -125,7 +125,7 @@ export default function BillSplitterPro() {
 
   const handleRemovePerson = (id: string) => {
     if (billState.people.length <= 1) {
-      toast({ variant: "destructive", title: "Cannot Remove", description: "At least one person must be on the bill." });
+      toast({ variant: "destructive", title: "Tidak Dapat Menghapus", description: "Setidaknya harus ada satu orang di tagihan." });
       return;
     }
     handleStateChange(draft => {
@@ -140,7 +140,7 @@ export default function BillSplitterPro() {
 
   const handleAddMenuItem = (name: string, price: number) => {
     if (!name.trim() || price <= 0) {
-      toast({ variant: "destructive", title: "Invalid Item", description: "Please provide a valid name and price." });
+      toast({ variant: "destructive", title: "Item Tidak Valid", description: "Harap berikan nama dan harga yang valid." });
       return;
     }
     handleStateChange(draft => {
@@ -150,7 +150,7 @@ export default function BillSplitterPro() {
 
   const handleAssignItem = (menuItemId: string, personIds: string[]) => {
     if (personIds.length === 0) {
-      toast({ variant: "destructive", title: "No one selected", description: "Please assign the item to at least one person." });
+      toast({ variant: "destructive", title: "Tidak ada yang dipilih", description: "Harap tetapkan item ke setidaknya satu orang." });
       return;
     }
     handleStateChange(draft => {
@@ -173,7 +173,7 @@ export default function BillSplitterPro() {
   const handleReset = () => {
     setBillState(initialBillState);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
-    toast({ title: "Bill Cleared", description: "The bill has been reset to its initial state." });
+    toast({ title: "Tagihan Dihapus", description: "Tagihan telah diatur ulang ke keadaan semula." });
   }
 
   if (!isMounted) {

@@ -49,8 +49,8 @@ export function OrdersPanel({ people, menu, orders, onRemoveOrder }: OrdersPanel
     return (
       <Card className="flex items-center justify-center h-96">
         <div className="text-center text-muted-foreground">
-          <p className="text-lg font-medium">No items assigned yet.</p>
-          <p>Assign items from the menu panel to get started.</p>
+          <p className="text-lg font-medium">Belum ada item yang ditetapkan.</p>
+          <p>Tetapkan item dari panel menu untuk memulai.</p>
         </div>
       </Card>
     );
@@ -65,7 +65,7 @@ export function OrdersPanel({ people, menu, orders, onRemoveOrder }: OrdersPanel
                 <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
             </Avatar>
             <div className="flex-grow">
-                <CardTitle>{person.name}'s Order</CardTitle>
+                <CardTitle>Pesanan {person.name}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
@@ -78,12 +78,12 @@ export function OrdersPanel({ people, menu, orders, onRemoveOrder }: OrdersPanel
                                 {order.personIds.length > 1 ? (
                                     <>
                                         <Users className="h-3 w-3 mr-1.5" />
-                                        <span>Shared with {order.personIds.length - 1} other(s)</span>
+                                        <span>Dibagi dengan {order.personIds.length - 1} orang lain</span>
                                     </>
                                 ) : (
                                     <>
                                         <User className="h-3 w-3 mr-1.5" />
-                                        <span>Ordered individually</span>
+                                        <span>Dipesan sendiri</span>
                                     </>
                                 )}
                             </div>
@@ -92,7 +92,7 @@ export function OrdersPanel({ people, menu, orders, onRemoveOrder }: OrdersPanel
                             <span className="font-semibold text-secondary-foreground">
                                 {formatCurrency(menuItem.price / order.personIds.length)}
                             </span>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Remove ${menuItem.name} order`}>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus pesanan ${menuItem.name}`}>
                                 <X className="h-4 w-4" />
                             </Button>
                         </div>

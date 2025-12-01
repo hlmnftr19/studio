@@ -36,15 +36,15 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
     const handleShare = () => {
         const url = window.location.href;
         navigator.clipboard.writeText(url).then(() => {
-            toast({ title: 'Link Copied!', description: 'A shareable link has been copied to your clipboard.' });
+            toast({ title: 'Tautan Disalin!', description: 'Tautan yang dapat dibagikan telah disalin ke papan klip Anda.' });
         }, () => {
-            toast({ variant: 'destructive', title: 'Failed to copy', description: 'Could not copy the link to your clipboard.' });
+            toast({ variant: 'destructive', title: 'Gagal menyalin', description: 'Tidak dapat menyalin tautan ke papan klip Anda.' });
         });
     }
 
     const handleExportCSV = () => {
         let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += "Person,Subtotal,Shared Costs,Total,Rounded Total\r\n";
+        csvContent += "Orang,Subtotal,Biaya Bersama,Total,Total Dibulatkan\r\n";
 
         summaryData.forEach(entry => {
             const row = [entry.personName, entry.subtotal.toFixed(2), entry.sharedCosts.toFixed(2), entry.total.toFixed(2), entry.rounded.toFixed(2)].join(",");
@@ -57,7 +57,7 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "bill_summary.csv");
+        link.setAttribute("download", "ringkasan_tagihan.csv");
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -66,26 +66,26 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Summary & Costs</CardTitle>
-        <CardDescription>Adjust final costs and see the breakdown.</CardDescription>
+        <CardTitle>3. Ringkasan & Biaya</CardTitle>
+        <CardDescription>Sesuaikan biaya akhir dan lihat rinciannya.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-                <Label htmlFor="tax">Tax (%)</Label>
-                <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="e.g., 8" />
+                <Label htmlFor="tax">Pajak (%)</Label>
+                <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="discount">Discount (%)</Label>
-                <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="e.g., 10" />
+                <Label htmlFor="discount">Diskon (%)</Label>
+                <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 10" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="service">Service/Shipping</Label>
-                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="e.g., 5000" />
+                <Label htmlFor="service">Layanan/Pengiriman</Label>
+                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 5000" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="other">Other Costs</Label>
-                <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="e.g., 2500" />
+                <Label htmlFor="other">Biaya Lainnya</Label>
+                <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="cth., 2500" />
             </div>
         </div>
 
@@ -95,10 +95,10 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Person</TableHead>
+                <TableHead>Orang</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right font-bold">Rounded</TableHead>
+                <TableHead className="text-right font-bold">Dibulatkan</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -122,10 +122,10 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-2 no-print">
           <div className="grid grid-cols-2 gap-2">
-            <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Export CSV</Button>
-            <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Print</Button>
-            <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Share</Button>
-            <Button onClick={onReset} variant="destructive" className="bg-destructive/90"><RotateCcw className="mr-2"/>Clear Bill</Button>
+            <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Ekspor CSV</Button>
+            <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Cetak</Button>
+            <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Bagikan</Button>
+            <Button onClick={onReset} variant="destructive" className="bg-destructive/90"><RotateCcw className="mr-2"/>Hapus Tagihan</Button>
           </div>
       </CardFooter>
     </Card>

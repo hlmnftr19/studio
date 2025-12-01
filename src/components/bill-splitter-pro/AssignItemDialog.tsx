@@ -41,16 +41,16 @@ export function AssignItemDialog({ item, people, onAssign, onOpenChange }: Assig
     <Dialog open={true} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign "{item.name}"</DialogTitle>
+          <DialogTitle>Tetapkan "{item.name}"</DialogTitle>
           <DialogDescription>
-            Select who is sharing this item. The cost ({formatCurrency(item.price)}) will be split among them.
+            Pilih siapa yang berbagi item ini. Biaya ({formatCurrency(item.price)}) akan dibagi di antara mereka.
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
           <div className="flex items-center justify-between mb-4">
-            <Label className="font-semibold">Select People</Label>
+            <Label className="font-semibold">Pilih Orang</Label>
             <Button variant="link" className="p-0 h-auto" onClick={handleSelectAll}>
-              {selectedPeople.length === people.length ? 'Deselect All' : 'Select All'}
+              {selectedPeople.length === people.length ? 'Batalkan Pilihan Semua' : 'Pilih Semua'}
             </Button>
           </div>
           <ScrollArea className="h-48 pr-4">
@@ -71,8 +71,8 @@ export function AssignItemDialog({ item, people, onAssign, onOpenChange }: Assig
           </ScrollArea>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={selectedPeople.length === 0}>Assign Item</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
+          <Button onClick={handleSubmit} disabled={selectedPeople.length === 0}>Tetapkan Item</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

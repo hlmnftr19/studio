@@ -43,15 +43,15 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
     <>
       <Card>
         <CardHeader>
-          <CardTitle>2. Menu Items</CardTitle>
-          <CardDescription>Add items from the menu and assign them to people.</CardDescription>
+          <CardTitle>2. Item Menu</CardTitle>
+          <CardDescription>Tambahkan item dari menu dan tetapkan ke orang.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative mb-4">
              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search menu items..."
+              placeholder="Cari item menu..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -66,13 +66,13 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
                     <p className="font-medium">{item.name}</p>
                     <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setAssigningItem(item)}>Assign</Button>
+                  <Button variant="outline" size="sm" onClick={() => setAssigningItem(item)}>Tetapkan</Button>
                 </div>
               ))}
               {filteredMenu.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                     <ChefHat className="mx-auto h-8 w-8 mb-2"/>
-                    <p>No menu items match your search.</p>
+                    <p>Tidak ada item menu yang cocok dengan pencarian Anda.</p>
                 </div>
               )}
             </div>
@@ -82,25 +82,25 @@ export function MenuPanel({ menu, people, onAddMenuItem, onAssignItem }: MenuPan
             {isAdding ? (
               <form onSubmit={handleAdd} className="space-y-2">
                 <Input
-                  placeholder="Item Name"
+                  placeholder="Nama Item"
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
                 />
                 <Input
                   type="number"
-                  placeholder="Price"
+                  placeholder="Harga"
                   value={newItemPrice}
                   onChange={(e) => setNewItemPrice(e.target.value)}
                   step="0.01"
                 />
                 <div className="flex gap-2">
-                  <Button type="submit" className="w-full">Add Item</Button>
-                  <Button variant="ghost" onClick={() => setIsAdding(false)} className="w-full">Cancel</Button>
+                  <Button type="submit" className="w-full">Tambah Item</Button>
+                  <Button variant="ghost" onClick={() => setIsAdding(false)} className="w-full">Batal</Button>
                 </div>
               </form>
             ) : (
               <Button variant="outline" onClick={() => setIsAdding(true)} className="w-full">
-                <PlusCircle className="mr-2 h-4 w-4" /> Add Custom Item
+                <PlusCircle className="mr-2 h-4 w-4" /> Tambah Item Kustom
               </Button>
             )}
           </div>

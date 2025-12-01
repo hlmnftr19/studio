@@ -25,8 +25,8 @@ export function PeoplePanel({ people, onAddPerson, onRemovePerson }: PeoplePanel
   return (
     <Card>
       <CardHeader>
-        <CardTitle>1. People</CardTitle>
-        <CardDescription>Add everyone sharing the bill.</CardDescription>
+        <CardTitle>1. Orang</CardTitle>
+        <CardDescription>Tambahkan semua orang yang berbagi tagihan.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleAdd} className="flex items-center gap-2 mb-4">
@@ -34,10 +34,10 @@ export function PeoplePanel({ people, onAddPerson, onRemovePerson }: PeoplePanel
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="e.g., Jane Doe"
-            aria-label="New person's name"
+            placeholder="cth., Jane Doe"
+            aria-label="Nama orang baru"
           />
-          <Button type="submit" size="icon" aria-label="Add person">
+          <Button type="submit" size="icon" aria-label="Tambah orang">
             <UserPlus className="h-4 w-4" />
           </Button>
         </form>
@@ -53,7 +53,7 @@ export function PeoplePanel({ people, onAddPerson, onRemovePerson }: PeoplePanel
                 size="icon"
                 className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => onRemovePerson(person.id)}
-                aria-label={`Remove ${person.name}`}
+                aria-label={`Hapus ${person.name}`}
               >
                 <X className="h-4 w-4" />
               </Button>
