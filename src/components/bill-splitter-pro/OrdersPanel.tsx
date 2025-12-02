@@ -109,7 +109,7 @@ export function OrdersPanel({
                   <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-grow text-left">
-                  <p className="font-semibold text-card-foreground">{person.name}</p>
+                  <p className="font-semibold text-card-foreground text-base md:text-lg">{person.name}</p>
                   {summary.totalItems > 0 && (
                     <p className="text-sm text-muted-foreground">
                       {summary.totalItems} item &middot; {formatCurrency(summary.subtotal)}
@@ -123,7 +123,7 @@ export function OrdersPanel({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-full z-10 relative"
+                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-full z-10 relative"
                     onClick={(e) => {
                       e.stopPropagation(); // Prevent accordion from toggling
                       onRemovePerson(person.id);
@@ -145,7 +145,7 @@ export function OrdersPanel({
                         key={item.id} 
                         variant="default"
                         size="sm"
-                        className="h-auto rounded-full px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white"
+                        className="h-auto rounded-full px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
                         <PlusCircle className="h-4 w-4 mr-1.5"/>
@@ -157,7 +157,7 @@ export function OrdersPanel({
 
                 {personSpecificOrders.length > 0 && (
                   <div>
-                    <h4 className="font-semibold mb-2 text-sm">Pesanan:</h4>
+                    <h4 className="font-semibold my-3 text-sm">Pesanan:</h4>
                     <div className="space-y-2">
                       {personSpecificOrders.map(order => {
                         const menuItem = menu.find(m => m.id === order.menuItemId);
@@ -165,23 +165,23 @@ export function OrdersPanel({
 
                         if (order.type === 'quantity') {
                           return (
-                            <div key={order.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
-                              <div>
+                            <div key={order.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-md bg-secondary/50 gap-3">
+                              <div className="flex-grow">
                                 <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
                                 <p className="text-sm text-muted-foreground">
                                   {formatCurrency(menuItem.price * order.quantity)}
                                   <span className="text-xs"> ({formatCurrency(menuItem.price)} each)</span>
                                 </p>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 self-end sm:self-center">
                                 <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, personIds: [person.id] })} size="sm">
                                   <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
                                   <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
                                 </ToggleGroup>
-                                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(order, -1)}><Minus className="h-4 w-4"/></Button>
-                                <span className="font-bold w-4 text-center">{order.quantity}</span>
-                                <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(order, 1)}><Plus className="h-4 w-4"/></Button>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, -1)}><Minus className="h-4 w-4"/></Button>
+                                <span className="font-bold w-5 text-center text-base">{order.quantity}</span>
+                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, 1)}><Plus className="h-4 w-4"/></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
                                   <X className="h-4 w-4" />
                                 </Button>
                               </div>
@@ -191,20 +191,20 @@ export function OrdersPanel({
 
                         // Order type is 'split'
                         return (
-                          <div key={order.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
-                            <div>
+                          <div key={order.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-md bg-secondary/50 gap-3">
+                            <div className="flex-grow">
                               <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
                               <p className="text-sm text-muted-foreground">
                                 {formatCurrency(menuItem.price / order.personIds.length)}
                                 {order.personIds.length > 1 && ` (dibagi ${order.personIds.length})`}
                               </p>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 self-end sm:self-center">
                                 <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, quantity: 1, personIds: [person.id] })} size="sm">
                                   <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
                                   <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
                                 </ToggleGroup>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
                                   <X className="h-4 w-4" />
                                 </Button>
                             </div>
