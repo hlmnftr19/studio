@@ -177,9 +177,10 @@ export function OrdersPanel({
                       <Button 
                         key={item.id} 
                         variant="outline"
-                        className="flex-grow rounded-full"
+                        className="rounded-full"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
+                        <Plus className="mr-2 h-4 w-4" />
                         <span>{item.name}</span>
                       </Button>
                     ))}
@@ -194,5 +195,3 @@ export function OrdersPanel({
     </Accordion>
   );
 }
-
-    
