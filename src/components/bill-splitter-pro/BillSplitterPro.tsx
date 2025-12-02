@@ -12,13 +12,17 @@ import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft, Users, History as HistoryIcon } from 'lucide-react';
+import { PanelLeft, Users, History as HistoryIcon, LogIn, User as UserIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Checkbox } from '../ui/checkbox';
 import { Badge } from '../ui/badge';
 import { nanoid } from 'nanoid';
+import { useUser, useAuth } from '@/firebase';
+import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
 
 
 const CURRENT_BILL_STORAGE_KEY = 'billSplitterProState';
@@ -42,6 +46,32 @@ export default function BillSplitterPro() {
   const [visiblePersonIds, setVisiblePersonIds] = useState<string[]>([]);
   const [isPeopleSelectorOpen, setPeopleSelectorOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const { user, loading } = useUser();
+  const auth = useAuth();
+
+
+  const handleLogin = async () => {
+    if (!auth) return;
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      toast({ title: 'Login Berhasil', description: 'Anda berhasil masuk.' });
+    } catch (error) {
+      console.error("Error signing in with Google", error);
+      toast({ variant: "destructive", title: 'Login Gagal', description: 'Terjadi kesalahan saat mencoba masuk.' });
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      toast({ title: 'Logout Berhasil', description: 'Anda telah keluar.' });
+    } catch (error) {
+      console.error("Error signing out", error);
+      toast({ variant: "destructive", title: 'Logout Gagal', description: 'Terjadi kesalahan saat mencoba keluar.' });
+    }
+  };
 
 
   useEffect(() => {
@@ -457,14 +487,46 @@ export default function BillSplitterPro() {
               </SidebarTrigger>
               <h1 className="text-xl font-bold">BagiRata Pro</h1>
             </div>
-            <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
-              <HistoryIcon className="h-4 w-4" />
-              <span className="sr-only">Buka Riwayat</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
+                <HistoryIcon className="h-4 w-4" />
+                <span className="sr-only">Buka Riwayat</span>
+              </Button>
+               {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
+                        <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                        <p className="text-xs leading-none text-muted-foreground">
+                          {user.email}
+                        </p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                      Keluar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button variant="outline" onClick={handleLogin} disabled={loading}>
+                  {loading ? 'Memuat...' : <><LogIn className="mr-2 h-4 w-4" /> Masuk</>}
+                </Button>
+              )}
+            </div>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
-              <div className="space-y-4 no-print">
+              <div className="printable-area bg-card border rounded-lg p-4 space-y-4 no-print">
                 <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
@@ -523,7 +585,7 @@ export default function BillSplitterPro() {
 
                 </div>
               </div>
-              <div className="no-print">
+              <div className="printable-area bg-card border rounded-lg no-print">
                 <OrdersPanel
                     people={visiblePeople}
                     menu={activeMenu}
