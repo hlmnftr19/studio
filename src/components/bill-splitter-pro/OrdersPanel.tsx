@@ -1,24 +1,27 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { OrderItem, Person, MenuItem } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { formatCurrency } from '@/lib/utils';
-import { X, Users, User, ClipboardList, ShoppingBasket, Check, UserPlus } from 'lucide-react';
+import { formatCurrency, cn } from '@/lib/utils';
+import { X, User, ShoppingBasket, PlusCircle, ChefHat } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
-import { Checkbox } from '../ui/checkbox';
-import { Label } from '../ui/label';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from '../ui/badge';
 
 type OrdersPanelProps = {
   people: Person[];
   menu: MenuItem[];
   orders: OrderItem[];
   onRemoveOrder: (orderId: string) => void;
-  selectedMenuItem: MenuItem | null;
-  onAssignItem: (menuItemId: string, personIds: string[]) => void;
-  onCancelAssign: () => void;
+  onAssignItem: (menuItemId: string, personId: string) => void;
 };
 
 export function OrdersPanel({ 
@@ -26,11 +29,8 @@ export function OrdersPanel({
   menu, 
   orders, 
   onRemoveOrder, 
-  selectedMenuItem, 
   onAssignItem, 
-  onCancelAssign 
 }: OrdersPanelProps) {
-  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   
   const getInitials = (name: string) => {
     const names = name.split(' ');
@@ -40,162 +40,114 @@ export function OrdersPanel({
     return name.substring(0, 2).toUpperCase();
   };
 
-  const personOrders = useMemo(() => {
-    const grouped: Record<string, { person: Person, items: { order: OrderItem, menuItem: MenuItem }[] }> = {};
+  const personOrdersSummary = useMemo(() => {
+    const summary: Record<string, { totalItems: number; subtotal: number }> = {};
     people.forEach(p => {
-      grouped[p.id] = { person: p, items: [] };
+      summary[p.id] = { totalItems: 0, subtotal: 0 };
     });
 
     orders.forEach(order => {
       const menuItem = menu.find(m => m.id === order.menuItemId);
       if (menuItem) {
         order.personIds.forEach(personId => {
-          if (grouped[personId]) {
-            grouped[personId].items.push({ order, menuItem });
+          if (summary[personId]) {
+            summary[personId].totalItems += 1;
+            summary[personId].subtotal += menuItem.price / order.personIds.length;
           }
         });
       }
     });
+    return summary;
+  }, [people, orders, menu]);
 
-    return Object.values(grouped).filter(g => g.items.length > 0).sort((a,b) => a.person.name.localeCompare(b.person.name));
-  }, [people, menu, orders]);
-
-  const handleCheckboxChange = (personId: string, checked: boolean) => {
-    setSelectedPeople(prev =>
-      checked ? [...prev, personId] : prev.filter(id => id !== personId)
-    );
-  };
-  
-  const handleSelectAll = () => {
-    if (selectedPeople.length === people.length) {
-      setSelectedPeople([]);
-    } else {
-      setSelectedPeople(people.map(p => p.id));
-    }
-  }
-
-  const handleSubmitAssignment = () => {
-    if (selectedMenuItem) {
-      onAssignItem(selectedMenuItem.id, selectedPeople);
-      setSelectedPeople([]);
-    }
-  }
-  
-  const handleCancelAssignment = () => {
-    onCancelAssign();
-    setSelectedPeople([]);
-  }
-
-  if (selectedMenuItem) {
+  if (!menu.length) {
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Tetapkan "{selectedMenuItem.name}"</CardTitle>
-              <CardDescription>Pilih siapa yang berbagi item ini. Biaya ({formatCurrency(selectedMenuItem.price)}) akan dibagi.</CardDescription>
-            </div>
-            <Button variant="ghost" size="icon" onClick={handleCancelAssignment} aria-label="Batal penetapan">
-              <X className="h-5 w-5"/>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-           <div className="flex items-center justify-between mb-4">
-            <Label className="font-semibold">Pilih Orang</Label>
-            <Button variant="link" className="p-0 h-auto" onClick={handleSelectAll}>
-              {selectedPeople.length === people.length ? 'Batalkan Pilihan Semua' : 'Pilih Semua'}
-            </Button>
-          </div>
-          <ScrollArea className="h-48 pr-4">
-            <div className="space-y-3">
-              {people.map(person => (
-                <div key={person.id} className="flex items-center space-x-3">
-                  <Checkbox
-                    id={`assign-person-${person.id}`}
-                    checked={selectedPeople.includes(person.id)}
-                    onCheckedChange={(checked) => handleCheckboxChange(person.id, !!checked)}
-                  />
-                  <Label htmlFor={`assign-person-${person.id}`} className="flex-grow font-normal cursor-pointer">
-                    {person.name}
-                  </Label>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
-        </CardContent>
-        <CardFooter>
-          <Button onClick={handleSubmitAssignment} className="w-full" disabled={selectedPeople.length === 0}>
-            <UserPlus className="mr-2"/> Tetapkan ke {selectedPeople.length} Orang
-          </Button>
-        </CardFooter>
-      </Card>
-    )
-  }
-
-  if (orders.length === 0) {
-    return (
-      <Card className="flex items-center justify-center h-full min-h-96">
+      <Card className="flex items-center justify-center h-full min-h-64">
         <div className="text-center text-muted-foreground p-8">
-          <ShoppingBasket className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-          <h3 className="text-lg font-semibold text-foreground">Belum Ada Pesanan</h3>
-          <p className="mt-1">Pilih item dari menu di sidebar untuk mulai menetapkannya kepada orang-orang.</p>
+          <ChefHat className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+          <h3 className="text-lg font-semibold text-foreground">Belum Ada Menu</h3>
+          <p className="mt-1">Pilih restoran dan tambahkan item menu di sidebar untuk memulai.</p>
         </div>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
-        <ScrollArea className="h-[calc(100vh-280px)]">
-            <div className="space-y-4 pr-4">
-            {personOrders.map(({ person, items }) => (
-                <Card key={person.id}>
-                <CardHeader className="flex flex-row items-center gap-4 space-y-0">
-                    <Avatar>
-                        <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-grow">
-                        <CardTitle>{person.name}</CardTitle>
-                    </div>
-                </CardHeader>
-                <CardContent>
+    <Accordion type="multiple" className="w-full space-y-4" defaultValue={people.map(p => p.id)}>
+      {people.map(person => {
+        const summary = personOrdersSummary[person.id];
+        const personSpecificOrders = orders.filter(o => o.personIds.includes(person.id));
+
+        return (
+          <AccordionItem value={person.id} key={person.id} className="border rounded-lg bg-card">
+            <AccordionTrigger className="p-4 hover:no-underline">
+              <div className="flex flex-row items-center gap-4 w-full">
+                <Avatar>
+                  <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-grow text-left">
+                  <p className="font-semibold text-card-foreground">{person.name}</p>
+                   {summary.totalItems > 0 && (
+                     <p className="text-sm text-muted-foreground">
+                       {summary.totalItems} item &middot; {formatCurrency(summary.subtotal)}
+                     </p>
+                   )}
+                </div>
+                {summary.totalItems > 0 && (
+                  <Badge variant="secondary" className="mr-4">{summary.totalItems}</Badge>
+                )}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="p-4 pt-0">
+              <div className="space-y-4">
+                {personSpecificOrders.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2 text-sm">Pesanan:</h4>
                     <div className="space-y-2">
-                        {items.map(({order, menuItem}) => (
-                            <div key={order.id + person.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
-                                <div>
-                                    <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
-                                    <div className="flex items-center text-sm text-muted-foreground">
-                                        {order.personIds.length > 1 ? (
-                                            <>
-                                                <Users className="h-3 w-3 mr-1.5" />
-                                                <span>Dibagi dengan {order.personIds.length - 1} orang lain</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <User className="h-3 w-3 mr-1.5" />
-                                                <span>Dipesan sendiri</span>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-secondary-foreground">
-                                        {formatCurrency(menuItem.price / order.personIds.length)}
-                                    </span>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus pesanan ${menuItem.name}`}>
-                                        <X className="h-4 w-4" />
-                                    </Button>
-                                </div>
+                      {personSpecificOrders.map(order => {
+                        const menuItem = menu.find(m => m.id === order.menuItemId);
+                        if (!menuItem) return null;
+                        return (
+                          <div key={order.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
+                            <div>
+                              <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {formatCurrency(menuItem.price / order.personIds.length)}
+                                {order.personIds.length > 1 && ` (dibagi ${order.personIds.length})`}
+                              </p>
                             </div>
-                        ))}
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )
+                      })}
                     </div>
-                </CardContent>
-                </Card>
-            ))}
-            </div>
-      </ScrollArea>
-    </div>
+                  </div>
+                )}
+                
+                <div>
+                  <h4 className="font-semibold mb-2 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
+                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                    {menu.map(item => (
+                       <Button 
+                         key={item.id} 
+                         variant="outline"
+                         className="h-auto justify-start p-2 flex flex-col items-start"
+                         onClick={() => onAssignItem(item.id, person.id)}
+                       >
+                         <span className="font-medium text-left w-full">{item.name}</span>
+                         <span className="text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
+                       </Button>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )
+      })}
+    </Accordion>
   );
 }

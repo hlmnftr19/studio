@@ -37,8 +37,6 @@ type RestaurantPanelProps = {
   menu: MenuItem[];
   onAddMenuItem: (name: string, price: number) => void;
   onUpdateMenuItem: (id: string, name: string, price: number) => void;
-  onSelectItem: (menuItemId: string) => void;
-  selectedMenuItemId: string | null;
   disabled?: boolean;
 };
 
@@ -51,8 +49,6 @@ export function RestaurantPanel({
   menu,
   onAddMenuItem,
   onUpdateMenuItem,
-  onSelectItem,
-  selectedMenuItemId,
   disabled = false
 }: RestaurantPanelProps) {
   const [newRestaurantName, setNewRestaurantName] = useState('');
@@ -91,6 +87,10 @@ export function RestaurantPanel({
   const handleAddOrUpdateMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
     const price = parseFloat(newItemPrice);
+    if (!newItemName.trim() || !price || price <= 0) {
+      // Basic validation, could be improved with toasts
+      return;
+    }
     if (editingItem) {
       onUpdateMenuItem(editingItem.id, newItemName, price);
       setEditingItem(null);
@@ -187,10 +187,8 @@ export function RestaurantPanel({
                 <div 
                   key={item.id} 
                   className={cn(
-                    "flex items-center justify-between p-2 rounded-md transition-colors hover:bg-secondary/50 group cursor-pointer",
-                    selectedMenuItemId === item.id && "bg-primary/20 hover:bg-primary/30"
+                    "flex items-center justify-between p-2 rounded-md transition-colors group"
                   )}
-                  onClick={() => onSelectItem(item.id)}
                 >
                   <div>
                     <p className="font-medium">{item.name}</p>
@@ -224,13 +222,15 @@ export function RestaurantPanel({
                 placeholder="Nama Item"
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
+                required
               />
               <Input
                 type="number"
                 placeholder="Harga"
                 value={newItemPrice}
                 onChange={(e) => setNewItemPrice(e.target.value)}
-                step="0.01"
+                step="any"
+                required
               />
               <div className="flex gap-2">
                 <Button type="submit" className="w-full">

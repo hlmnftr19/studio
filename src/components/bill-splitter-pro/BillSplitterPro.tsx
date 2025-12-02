@@ -12,6 +12,7 @@ import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
 import { PanelLeft } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
@@ -26,7 +27,6 @@ const initialBillState: BillState = {
 export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [isMounted, setIsMounted] = useState(false);
-  const [selectedMenuItemId, setSelectedMenuItemId] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -176,15 +176,10 @@ export default function BillSplitterPro() {
     });
   };
   
-  const handleAssignItem = (menuItemId: string, personIds: string[]) => {
-    if (personIds.length === 0) {
-      toast({ variant: "destructive", title: "Tidak ada yang dipilih", description: "Harap tetapkan item ke setidaknya satu orang." });
-      return;
-    }
+  const handleAssignItem = (menuItemId: string, personId: string) => {
     handleStateChange(draft => {
-      draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds });
+      draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId] });
     });
-    setSelectedMenuItemId(null); // Clear selection after assigning
   };
   
   const handleRemoveOrder = (orderId: string) => {
@@ -201,7 +196,6 @@ export default function BillSplitterPro() {
   
   const handleReset = () => {
     setBillState(initialBillState);
-    setSelectedMenuItemId(null);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
     toast({ title: "Tagihan Dihapus", description: "Tagihan telah diatur ulang ke keadaan semula." });
   }
@@ -219,7 +213,6 @@ export default function BillSplitterPro() {
       draft.activeRestaurantId = id;
       draft.orders = []; // Reset orders when changing restaurant
     });
-    setSelectedMenuItemId(null);
   };
 
   const handleDeleteRestaurant = (id: string) => {
@@ -231,15 +224,6 @@ export default function BillSplitterPro() {
       }
     });
   };
-  
-  const handleToggleSelectItem = (menuItemId: string) => {
-    setSelectedMenuItemId(prevId => prevId === menuItemId ? null : menuItemId);
-  }
-
-  const selectedMenuItem = useMemo(() => {
-    if (!selectedMenuItemId) return null;
-    return activeMenu.find(item => item.id === selectedMenuItemId) ?? null;
-  }, [selectedMenuItemId, activeMenu]);
 
   if (!isMounted) {
     return (
@@ -267,8 +251,6 @@ export default function BillSplitterPro() {
             menu={activeMenu}
             onAddMenuItem={handleAddMenuItem}
             onUpdateMenuItem={handleUpdateMenuItem}
-            onSelectItem={handleToggleSelectItem}
-            selectedMenuItemId={selectedMenuItemId}
             disabled={!billState.activeRestaurantId}
           />
         </SidebarContent>
@@ -284,14 +266,27 @@ export default function BillSplitterPro() {
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
+              <div className="space-y-4">
+                <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
+                <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
+                  <SelectTrigger className="w-full md:w-1/2 lg:w-1/3">
+                      <SelectValue placeholder="Pilih restoran" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {billState.restaurants.map(restaurant => (
+                          <SelectItem key={restaurant.id} value={restaurant.id}>
+                              {restaurant.name}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <OrdersPanel
                 people={billState.people}
                 menu={activeMenu}
                 orders={billState.orders}
                 onRemoveOrder={handleRemoveOrder}
-                selectedMenuItem={selectedMenuItem}
                 onAssignItem={handleAssignItem}
-                onCancelAssign={() => setSelectedMenuItemId(null)}
               />
               <SummaryPanel
                 costs={billState.costs}
