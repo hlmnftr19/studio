@@ -103,38 +103,40 @@ export function OrdersPanel({
 
         return (
           <AccordionItem value={person.id} key={person.id} className="border rounded-lg bg-card">
-            <AccordionTrigger className="p-4 hover:no-underline">
-              <div className="flex flex-row items-center gap-4 w-full">
-                <Avatar>
-                  <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-grow text-left">
-                  <p className="font-semibold text-card-foreground text-base md:text-lg">{person.name}</p>
-                  {summary.totalItems > 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      {summary.totalItems} item &middot; {formatCurrency(summary.subtotal)}
-                    </p>
-                  )}
+             <div className="flex items-center p-4">
+              <AccordionTrigger className="p-0 hover:no-underline flex-grow">
+                <div className="flex flex-row items-center gap-4 w-full">
+                  <Avatar>
+                    <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-grow text-left">
+                    <p className="font-semibold text-card-foreground text-base md:text-lg">{person.name}</p>
+                    {summary.totalItems > 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        {summary.totalItems} item &middot; {formatCurrency(summary.subtotal)}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {summary.totalItems > 0 && (
-                    <Badge variant="secondary" className="mr-2">{summary.totalItems}</Badge>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-full z-10 relative"
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent accordion from toggling
-                      onRemovePerson(person.id);
-                    }}
-                    aria-label={`Hapus ${person.name}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
+              </AccordionTrigger>
+              <div className="flex items-center gap-2 pl-4">
+                {summary.totalItems > 0 && (
+                  <Badge variant="secondary" className="mr-2">{summary.totalItems}</Badge>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-full z-10 relative"
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent accordion from toggling
+                    onRemovePerson(person.id);
+                  }}
+                  aria-label={`Hapus ${person.name}`}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
-            </AccordionTrigger>
+            </div>
             <AccordionContent className="p-4 pt-0">
               <div className="space-y-4">
                 <div>
