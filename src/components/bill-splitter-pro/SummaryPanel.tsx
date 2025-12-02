@@ -106,86 +106,93 @@ export function SummaryPanel({
     }
   
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex justify-between items-start">
-            <div>
-                <CardTitle>Ringkasan & Biaya</CardTitle>
-                <CardDescription>Sesuaikan biaya akhir dan lihat rinciannya.</CardDescription>
-            </div>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button
-                        variant={"outline"}
-                        className={cn(
-                            "w-[240px] justify-start text-left font-normal",
-                            !billDate && "text-muted-foreground"
-                        )}
-                    >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {billDate ? format(billDate, "PPP", { locale: id }) : <span>Pilih tanggal</span>}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
-                    <Calendar
-                        mode="single"
-                        selected={billDate}
-                        onSelect={onDateChange}
-                        initialFocus
-                    />
-                </PopoverContent>
-            </Popover>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <div className="space-y-2">
-                <Label htmlFor="tax">Pajak (%)</Label>
-                <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
-                <p className="text-xs text-muted-foreground">Jumlah Pajak: {formatCurrency(taxAmount)}</p>
-            </div>
-             <div className="space-y-2">
-                <Label htmlFor="service">Layanan/Pengiriman (Rupiah)</Label>
-                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 20000" />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="discount">Diskon (Rupiah)</Label>
-                <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 5000" />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="other">Biaya Lainnya (Rupiah)</Label>
-                <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="cth., 2500" />
-            </div>
-        </div>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-start">
+              <div>
+                  <CardTitle>Biaya Tambahan</CardTitle>
+                  <CardDescription>Sesuaikan biaya akhir seperti pajak, layanan, dan diskon.</CardDescription>
+              </div>
+              <Popover>
+                  <PopoverTrigger asChild>
+                      <Button
+                          variant={"outline"}
+                          className={cn(
+                              "w-[240px] justify-start text-left font-normal",
+                              !billDate && "text-muted-foreground"
+                          )}
+                      >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {billDate ? format(billDate, "PPP", { locale: id }) : <span>Pilih tanggal</span>}
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="end">
+                      <Calendar
+                          mode="single"
+                          selected={billDate}
+                          onSelect={onDateChange}
+                          initialFocus
+                      />
+                  </PopoverContent>
+              </Popover>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <div className="space-y-2">
+                  <Label htmlFor="tax">Pajak (%)</Label>
+                  <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
+                  <p className="text-xs text-muted-foreground">Jumlah Pajak: {formatCurrency(taxAmount)}</p>
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="service">Layanan/Pengiriman (Rupiah)</Label>
+                  <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 20000" />
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="discount">Diskon (Rupiah)</Label>
+                  <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 5000" />
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="other">Biaya Lainnya (Rupiah)</Label>
+                  <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="cth., 2500" />
+              </div>
+          </div>
 
-        <div className="space-y-3">
-            <Label>Opsi Perhitungan Pajak</Label>
-            <RadioGroup 
-                value={costs.taxCalculation} 
-                onValueChange={handleTaxCalcChange} 
-                className="flex space-x-4"
-            >
-                <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="before_service" id="before_service" />
-                    <Label htmlFor="before_service" className="font-normal">Sebelum biaya layanan</Label>
+          <div className="space-y-3">
+              <Label>Opsi Perhitungan Pajak</Label>
+              <RadioGroup 
+                  value={costs.taxCalculation} 
+                  onValueChange={handleTaxCalcChange} 
+                  className="flex space-x-4"
+              >
+                  <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="before_service" id="before_service" />
+                      <Label htmlFor="before_service" className="font-normal">Sebelum biaya layanan</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="after_service" id="after_service" />
+                      <Label htmlFor="after_service" className="font-normal">Setelah biaya layanan</Label>
+                  </div>
+              </RadioGroup>
+          </div>
+        </CardContent>
+      </Card>
+      
+      <Card className="printable-area">
+        <CardHeader>
+            <div className="flex justify-between items-center">
+                <div>
+                    <CardTitle>Rincian Pembayaran</CardTitle>
+                    <CardDescription>Rincian total pembayaran untuk setiap orang.</CardDescription>
                 </div>
-                <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="after_service" id="after_service" />
-                    <Label htmlFor="after_service" className="font-normal">Setelah biaya layanan</Label>
-                </div>
-            </RadioGroup>
-        </div>
-
-        <Separator />
-        
-        <div className="printable-area">
-            <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Rincian Pembayaran</h3>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Wallet className="h-4 w-4"/>
                     Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(grandTotalRounded)}</span>
                 </div>
             </div>
+        </CardHeader>
+        <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
@@ -199,7 +206,7 @@ export function SummaryPanel({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {activeSummaryData.map(entry => (
+              {activeSummaryData.length > 0 ? activeSummaryData.map(entry => (
                 <TableRow key={entry.personId}>
                   <TableCell className="font-medium">{entry.personName}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{formatCurrency(entry.subtotal)}</TableCell>
@@ -209,19 +216,25 @@ export function SummaryPanel({
                   <TableCell className="text-right">{formatCurrency(entry.total)}</TableCell>
                   <TableCell className="text-right font-bold text-primary-foreground/90">{formatCurrency(entry.rounded)}</TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                    Tidak ada pesanan untuk ditampilkan.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
-        </div>
-      </CardContent>
-      <CardFooter className="flex-col items-stretch gap-2 no-print">
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Ekspor CSV</Button>
-            <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Cetak</Button>
-            <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Bagikan</Button>
-            <Button onClick={onReset} variant="destructive" className="bg-destructive/90"><RotateCcw className="mr-2"/>Hapus Tagihan</Button>
-          </div>
-      </CardFooter>
-    </Card>
+        </CardContent>
+        <CardFooter className="flex-col items-stretch gap-2 no-print pt-6">
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Ekspor CSV</Button>
+              <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Cetak</Button>
+              <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Bagikan</Button>
+              <Button onClick={onReset} variant="destructive" className="bg-destructive/90"><RotateCcw className="mr-2"/>Hapus Tagihan</Button>
+            </div>
+        </CardFooter>
+      </Card>
+    </div>
   );
 }
