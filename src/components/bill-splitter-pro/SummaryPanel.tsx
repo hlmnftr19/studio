@@ -230,7 +230,8 @@ export function SummaryPanel({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nama Orang</TableHead>
+                <TableHead className="w-[150px]">Nama Orang</TableHead>
+                <TableHead>Items</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right text-red-600">Diskon</TableHead>
                 <TableHead className="text-right text-green-600">Layanan</TableHead>
@@ -242,17 +243,26 @@ export function SummaryPanel({
             <TableBody>
               {activeSummaryData.length > 0 ? activeSummaryData.map(entry => (
                 <TableRow key={entry.personId}>
-                  <TableCell className="font-medium">{entry.personName}</TableCell>
-                  <TableCell className="text-right text-muted-foreground">{formatCurrency(entry.subtotal)}</TableCell>
-                  <TableCell className="text-right text-red-600">-{formatCurrency(entry.discountShare)}</TableCell>
-                  <TableCell className="text-right text-green-600">+{formatCurrency(entry.serviceShare)}</TableCell>
-                  <TableCell className="text-right">+{formatCurrency(entry.taxShare)}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(entry.total)}</TableCell>
-                  <TableCell className="text-right font-bold text-primary-foreground/90">{formatCurrency(entry.rounded)}</TableCell>
+                  <TableCell className="font-medium align-top">{entry.personName}</TableCell>
+                  <TableCell className="text-muted-foreground align-top">
+                    {entry.items.map((item, index) => (
+                      <div key={index} className="whitespace-nowrap">
+                        {item.name}
+                        {item.quantity > 1 && ` (x${item.quantity})`}
+                        {item.splitCount > 1 && ` (dibagi ${item.splitCount})`}
+                      </div>
+                    ))}
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground align-top">{formatCurrency(entry.subtotal)}</TableCell>
+                  <TableCell className="text-right text-red-600 align-top">-{formatCurrency(entry.discountShare)}</TableCell>
+                  <TableCell className="text-right text-green-600 align-top">+{formatCurrency(entry.serviceShare)}</TableCell>
+                  <TableCell className="text-right align-top">+{formatCurrency(entry.taxShare)}</TableCell>
+                  <TableCell className="text-right align-top">{formatCurrency(entry.total)}</TableCell>
+                  <TableCell className="text-right font-bold text-primary-foreground/90 align-top">{formatCurrency(entry.rounded)}</TableCell>
                 </TableRow>
               )) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                     Tidak ada pesanan untuk ditampilkan.
                   </TableCell>
                 </TableRow>
@@ -273,4 +283,5 @@ export function SummaryPanel({
   );
 }
 
+    
     

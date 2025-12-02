@@ -46,6 +46,7 @@ export interface BillState {
 export type CalculatedEntry = {
   personId: string;
   personName: string;
+  items: { name: string; quantity: number; splitCount: number }[];
   subtotal: number;
   discountShare: number;
   serviceShare: number;
@@ -54,3 +55,5 @@ export type CalculatedEntry = {
   total: number;
   rounded: number;
 };
+
+    

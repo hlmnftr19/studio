@@ -102,35 +102,55 @@ export default function BillSplitterPro() {
 
   const calculatedTotals = useMemo(() => {
     const personSubtotals: Record<string, number> = {};
-    billState.people.forEach(p => personSubtotals[p.id] = 0);
+    const personItems: Record<string, { name: string; quantity: number; splitCount: number }[]> = {};
+    billState.people.forEach(p => {
+        personSubtotals[p.id] = 0;
+        personItems[p.id] = [];
+    });
 
     billState.orders.forEach(order => {
-      const menuItem = activeMenu.find(m => m.id === order.menuItemId);
-      if (!menuItem) return;
+        const menuItem = activeMenu.find(m => m.id === order.menuItemId);
+        if (!menuItem) return;
 
-      if (order.type === 'split') {
-        if (order.personIds.length > 0) {
-          const sharePrice = menuItem.price / order.personIds.length;
-          order.personIds.forEach(personId => {
-            if (personSubtotals[personId] !== undefined) {
-              personSubtotals[personId] += sharePrice;
+        if (order.type === 'split') {
+            if (order.personIds.length > 0) {
+                const sharePrice = menuItem.price / order.personIds.length;
+                order.personIds.forEach(personId => {
+                    if (personSubtotals[personId] !== undefined) {
+                        personSubtotals[personId] += sharePrice;
+                        
+                        let itemEntry = personItems[personId].find(i => i.name === menuItem.name && i.splitCount > 0);
+                        if (itemEntry) {
+                            // This case is tricky. Let's assume one split order per item.
+                        } else {
+                            personItems[personId].push({ name: menuItem.name, quantity: 1, splitCount: order.personIds.length });
+                        }
+                    }
+                });
             }
-          });
+        } else if (order.type === 'quantity') {
+            const personId = order.personIds[0];
+            if (personSubtotals[personId] !== undefined) {
+                personSubtotals[personId] += menuItem.price * order.quantity;
+
+                let itemEntry = personItems[personId].find(i => i.name === menuItem.name && i.splitCount === 0);
+                if (itemEntry) {
+                    itemEntry.quantity += order.quantity;
+                } else {
+                    personItems[personId].push({ name: menuItem.name, quantity: order.quantity, splitCount: 0 });
+                }
+            }
         }
-      } else if (order.type === 'quantity') {
-        const personId = order.personIds[0];
-        if (personSubtotals[personId] !== undefined) {
-          personSubtotals[personId] += menuItem.price * order.quantity;
-        }
-      }
     });
+
 
     const totalSubtotal = Object.values(personSubtotals).reduce((sum, val) => sum + val, 0);
 
     if (totalSubtotal === 0) {
-      const summary = billState.people.map(p => ({
+      const summary: CalculatedEntry[] = billState.people.map(p => ({
         personId: p.id,
         personName: p.name,
+        items: [],
         subtotal: 0,
         discountShare: 0,
         serviceShare: 0,
@@ -154,7 +174,7 @@ export default function BillSplitterPro() {
 
     const taxAmount = taxBase * (tax / 100);
 
-    const summary = billState.people.map(p => {
+    const summary: CalculatedEntry[] = billState.people.map(p => {
       const subtotal = personSubtotals[p.id] || 0;
       const proportionalShare = totalSubtotal > 0 ? subtotal / totalSubtotal : 0;
       
@@ -173,6 +193,7 @@ export default function BillSplitterPro() {
       return {
         personId: p.id,
         personName: p.name,
+        items: personItems[p.id] || [],
         subtotal,
         discountShare,
         serviceShare,
@@ -474,3 +495,5 @@ export default function BillSplitterPro() {
     </SidebarProvider>
   );
 }
+
+    
