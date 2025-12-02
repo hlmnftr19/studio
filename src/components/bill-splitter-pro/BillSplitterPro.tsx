@@ -11,8 +11,12 @@ import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft } from 'lucide-react';
+import { PanelLeft, Users } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Checkbox } from '../ui/checkbox';
+import { Badge } from '../ui/badge';
 
 const LOCAL_STORAGE_KEY = 'billSplitterProState';
 
@@ -29,6 +33,9 @@ export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
+  const [visiblePersonIds, setVisiblePersonIds] = useState<string[]>([]);
+  const [isPeopleSelectorOpen, setPeopleSelectorOpen] = useState(false);
+
 
   useEffect(() => {
     try {
@@ -43,15 +50,19 @@ export default function BillSplitterPro() {
           if (parsedState.costs.service > 1) parsedState.costs.service = 0;
           if (parsedState.costs.discount > 1) parsedState.costs.discount = 0;
           setBillState(parsedState);
+          setVisiblePersonIds(parsedState.people.map((p: Person) => p.id));
         }
+      } else {
+        setVisiblePersonIds(initialBillState.people.map(p => p.id));
       }
     } catch (error) {
       console.error("Failed to load state from localStorage", error);
+      setVisiblePersonIds(initialBillState.people.map(p => p.id));
     } finally {
       setIsMounted(true);
     }
   }, []);
-
+  
   useEffect(() => {
     if (isMounted) {
       try {
@@ -169,9 +180,14 @@ export default function BillSplitterPro() {
       toast({ variant: "destructive", title: "Nama Duplikat", description: "Seseorang dengan nama ini sudah ada." });
       return;
     }
+    let newPersonId = '';
     handleStateChange(draft => {
-      draft.people.push({ id: `person-${Date.now()}`, name: name.trim() });
+      const person = { id: `person-${Date.now()}`, name: name.trim() };
+      draft.people.push(person);
+      newPersonId = person.id;
     });
+    // Also add the new person to the visible list
+    setVisiblePersonIds(prev => [...prev, newPersonId]);
   };
 
   const handleRemovePerson = (id: string) => {
@@ -186,6 +202,7 @@ export default function BillSplitterPro() {
       });
       draft.orders = draft.orders.filter(order => order.personIds.length > 0);
     });
+    setVisiblePersonIds(prev => prev.filter(pid => pid !== id));
   };
 
   const handleAddMenuItem = (name: string, price: number) => {
@@ -266,10 +283,17 @@ export default function BillSplitterPro() {
   };
 
   const handleReset = () => {
-    setBillState(initialBillState);
+    const newState = {
+      ...initialBillState,
+      restaurants: billState.restaurants, // Keep restaurants
+      activeRestaurantId: billState.activeRestaurantId,
+    };
+    setBillState(newState);
+    setVisiblePersonIds(newState.people.map(p => p.id));
     localStorage.removeItem(LOCAL_STORAGE_KEY);
-    toast({ title: "Tagihan Dihapus", description: "Tagihan telah diatur ulang ke keadaan semula." });
+    toast({ title: "Tagihan Dihapus", description: "Orang dan pesanan telah dihapus. Restoran dan menu tetap ada." });
   }
+  
 
   const handleAddRestaurant = (name: string) => {
     handleStateChange(draft => {
@@ -295,6 +319,16 @@ export default function BillSplitterPro() {
       }
     });
   };
+  
+  const handleTogglePersonVisibility = (personId: string) => {
+    setVisiblePersonIds(prev =>
+      prev.includes(personId) ? prev.filter(id => id !== personId) : [...prev, personId]
+    );
+  };
+  
+  const visiblePeople = useMemo(() => {
+    return billState.people.filter(p => visiblePersonIds.includes(p.id));
+  }, [billState.people, visiblePersonIds]);
 
   if (!isMounted) {
     return (
@@ -339,21 +373,65 @@ export default function BillSplitterPro() {
             <div className="grid grid-cols-1 gap-6 items-start">
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
-                <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
-                  <SelectTrigger className="w-full md:w-1/2 lg:w-1/3">
-                      <SelectValue placeholder="Pilih restoran" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      {billState.restaurants.map(restaurant => (
-                          <SelectItem key={restaurant.id} value={restaurant.id}>
-                              {restaurant.name}
-                          </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Pilih restoran" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {billState.restaurants.map(restaurant => (
+                            <SelectItem key={restaurant.id} value={restaurant.id}>
+                                {restaurant.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Popover open={isPeopleSelectorOpen} onOpenChange={setPeopleSelectorOpen}>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" className="w-full justify-start">
+                            <Users className="mr-2 h-4 w-4" />
+                            Tampilkan Orang
+                            {visiblePersonIds.length !== billState.people.length && (
+                                <>
+                                    <span className="mx-2">|</span>
+                                    <Badge variant="secondary" className="mr-1">
+                                        {visiblePersonIds.length} dari {billState.people.length} dipilih
+                                    </Badge>
+                                </>
+                            )}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0">
+                        <Command>
+                            <CommandInput placeholder="Cari orang..." />
+                            <CommandList>
+                                <CommandEmpty>Tidak ada orang ditemukan.</CommandEmpty>
+                                <CommandGroup>
+                                    {billState.people.map((person) => (
+                                        <CommandItem
+                                            key={person.id}
+                                            onSelect={() => handleTogglePersonVisibility(person.id)}
+                                            className="cursor-pointer"
+                                        >
+                                            <Checkbox
+                                                checked={visiblePersonIds.includes(person.id)}
+                                                className="mr-2"
+                                                aria-label={`Pilih ${person.name}`}
+                                            />
+                                            <span>{person.name}</span>
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                  </Popover>
+
+                </div>
               </div>
               <OrdersPanel
-                people={billState.people}
+                people={visiblePeople}
                 menu={activeMenu}
                 orders={billState.orders}
                 onRemoveOrder={handleRemoveOrder}
