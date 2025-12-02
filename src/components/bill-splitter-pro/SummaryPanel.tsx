@@ -97,7 +97,6 @@ export function SummaryPanel({
             const itemsString = entry.items.map(item => {
                 let text = item.name;
                 if (item.quantity > 1) text += ` (x${item.quantity})`;
-                if (item.splitCount > 1) text += ` (dibagi ${item.splitCount})`;
                 return text;
             }).join('; ');
 
@@ -245,8 +244,8 @@ export function SummaryPanel({
                 <TableHead className="w-[150px]">Nama Orang</TableHead>
                 <TableHead>Items</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
-                <TableHead className="text-right text-red-600">Diskon</TableHead>
-                <TableHead className="text-right text-green-600">Layanan</TableHead>
+                <TableHead className="text-right text-destructive">Diskon</TableHead>
+                <TableHead className="text-right text-accent-foreground">Layanan</TableHead>
                 <TableHead className="text-right">Pajak</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right font-bold">Dibulatkan</TableHead>
@@ -261,13 +260,12 @@ export function SummaryPanel({
                       <div key={index} className="whitespace-nowrap">
                         {item.name}
                         {item.quantity > 1 && ` (x${item.quantity})`}
-                        {item.splitCount > 1 && ` (dibagi ${item.splitCount})`}
                       </div>
                     ))}
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground align-top">{formatCurrency(entry.subtotal)}</TableCell>
-                  <TableCell className="text-right text-red-600 align-top">-{formatCurrency(entry.discountShare)}</TableCell>
-                  <TableCell className="text-right text-green-600 align-top">+{formatCurrency(entry.serviceShare)}</TableCell>
+                  <TableCell className="text-right text-destructive align-top">-{formatCurrency(entry.discountShare)}</TableCell>
+                  <TableCell className="text-right text-accent-foreground align-top">+{formatCurrency(entry.serviceShare)}</TableCell>
                   <TableCell className="text-right align-top">+{formatCurrency(entry.taxShare)}</TableCell>
                   <TableCell className="text-right align-top">{formatCurrency(entry.total)}</TableCell>
                   <TableCell className="text-right font-bold text-primary align-top">{formatCurrency(entry.rounded)}</TableCell>
@@ -294,5 +292,3 @@ export function SummaryPanel({
     </div>
   );
 }
-
-    
