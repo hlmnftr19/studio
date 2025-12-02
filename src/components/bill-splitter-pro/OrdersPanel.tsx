@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { formatCurrency, cn } from '@/lib/utils';
-import { X, User, ShoppingBasket, PlusCircle, ChefHat } from 'lucide-react';
+import { X, User, ShoppingBasket, PlusCircle, ChefHat, Minus, Plus, Users } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
 import {
   Accordion,
@@ -15,6 +15,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Badge } from '../ui/badge';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+
 
 type OrdersPanelProps = {
   people: Person[];
@@ -22,6 +24,7 @@ type OrdersPanelProps = {
   orders: OrderItem[];
   onRemoveOrder: (orderId: string) => void;
   onAssignItem: (menuItemId: string, personId: string) => void;
+  onUpdateOrder: (orderId: string, updates: Partial<OrderItem>) => void;
 };
 
 export function OrdersPanel({ 
@@ -30,6 +33,7 @@ export function OrdersPanel({
   orders, 
   onRemoveOrder, 
   onAssignItem, 
+  onUpdateOrder
 }: OrdersPanelProps) {
   
   const getInitials = (name: string) => {
@@ -49,16 +53,33 @@ export function OrdersPanel({
     orders.forEach(order => {
       const menuItem = menu.find(m => m.id === order.menuItemId);
       if (menuItem) {
-        order.personIds.forEach(personId => {
+        if (order.type === 'quantity') {
+          const personId = order.personIds[0];
           if (summary[personId]) {
-            summary[personId].totalItems += 1;
-            summary[personId].subtotal += menuItem.price / order.personIds.length;
+            summary[personId].totalItems += order.quantity;
+            summary[personId].subtotal += menuItem.price * order.quantity;
           }
-        });
+        } else { // split
+          order.personIds.forEach(personId => {
+            if (summary[personId]) {
+              summary[personId].totalItems += 1;
+              summary[personId].subtotal += menuItem.price / order.personIds.length;
+            }
+          });
+        }
       }
     });
     return summary;
   }, [people, orders, menu]);
+
+  const handleQuantityChange = (order: OrderItem, change: number) => {
+    const newQuantity = order.quantity + change;
+    if (newQuantity <= 0) {
+      onRemoveOrder(order.id);
+    } else {
+      onUpdateOrder(order.id, { quantity: newQuantity });
+    }
+  };
 
   if (!menu.length) {
     return (
@@ -107,6 +128,34 @@ export function OrdersPanel({
                       {personSpecificOrders.map(order => {
                         const menuItem = menu.find(m => m.id === order.menuItemId);
                         if (!menuItem) return null;
+
+                        if (order.type === 'quantity') {
+                           return (
+                             <div key={order.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
+                               <div>
+                                 <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
+                                 <p className="text-sm text-muted-foreground">
+                                   {formatCurrency(menuItem.price * order.quantity)}
+                                   <span className="text-xs"> ({formatCurrency(menuItem.price)} each)</span>
+                                 </p>
+                               </div>
+                               <div className="flex items-center gap-2">
+                                <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, personIds: [person.id] })} size="sm">
+                                  <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
+                                  <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
+                                </ToggleGroup>
+                                 <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(order, -1)}><Minus className="h-4 w-4"/></Button>
+                                 <span className="font-bold w-4 text-center">{order.quantity}</span>
+                                 <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(order, 1)}><Plus className="h-4 w-4"/></Button>
+                                 <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                                   <X className="h-4 w-4" />
+                                 </Button>
+                               </div>
+                             </div>
+                           )
+                        }
+
+                        // Order type is 'split'
                         return (
                           <div key={order.id} className="flex items-center justify-between p-2 rounded-md bg-secondary/50">
                             <div>
@@ -116,9 +165,15 @@ export function OrdersPanel({
                                 {order.personIds.length > 1 && ` (dibagi ${order.personIds.length})`}
                               </p>
                             </div>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
-                              <X className="h-4 w-4" />
-                            </Button>
+                             <div className="flex items-center gap-2">
+                                <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, quantity: 1, personIds: [person.id] })} size="sm">
+                                  <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
+                                  <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
+                                </ToggleGroup>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                                  <X className="h-4 w-4" />
+                                </Button>
+                             </div>
                           </div>
                         )
                       })}
@@ -128,16 +183,16 @@ export function OrdersPanel({
                 
                 <div>
                   <h4 className="font-semibold mb-2 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
-                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                   <div className="flex flex-wrap gap-2">
                     {menu.map(item => (
                        <Button 
                          key={item.id} 
                          variant="outline"
-                         className="h-auto justify-start p-2 flex flex-col items-start"
+                         size="sm"
+                         className="h-auto rounded-full px-3 py-1"
                          onClick={() => onAssignItem(item.id, person.id)}
                        >
-                         <span className="font-medium text-left w-full">{item.name}</span>
-                         <span className="text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
+                         {item.name}
                        </Button>
                     ))}
                   </div>

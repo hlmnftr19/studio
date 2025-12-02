@@ -70,13 +70,22 @@ export default function BillSplitterPro() {
 
     billState.orders.forEach(order => {
       const menuItem = activeMenu.find(m => m.id === order.menuItemId);
-      if (menuItem && order.personIds.length > 0) {
-        const sharePrice = menuItem.price / order.personIds.length;
-        order.personIds.forEach(personId => {
-          if (personSubtotals[personId] !== undefined) {
-            personSubtotals[personId] += sharePrice;
-          }
-        });
+      if (!menuItem) return;
+
+      if (order.type === 'split') {
+        if (order.personIds.length > 0) {
+          const sharePrice = menuItem.price / order.personIds.length;
+          order.personIds.forEach(personId => {
+            if (personSubtotals[personId] !== undefined) {
+              personSubtotals[personId] += sharePrice;
+            }
+          });
+        }
+      } else if (order.type === 'quantity') {
+        const personId = order.personIds[0];
+        if (personSubtotals[personId] !== undefined) {
+          personSubtotals[personId] += menuItem.price * order.quantity;
+        }
       }
     });
 
@@ -178,7 +187,23 @@ export default function BillSplitterPro() {
   
   const handleAssignItem = (menuItemId: string, personId: string) => {
     handleStateChange(draft => {
-      draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId] });
+      // Logic to handle quantity vs split will be in OrdersPanel
+      const existingOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.personIds.length === 1 && o.personIds[0] === personId && o.type === 'quantity');
+
+      if (existingOrder) {
+        existingOrder.quantity += 1;
+      } else {
+        draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId], type: 'split', quantity: 1 });
+      }
+    });
+  };
+
+  const handleUpdateOrder = (orderId: string, updates: Partial<OrderItem>) => {
+    handleStateChange(draft => {
+      const order = draft.orders.find(o => o.id === orderId);
+      if (order) {
+        Object.assign(order, updates);
+      }
     });
   };
   
@@ -234,7 +259,7 @@ export default function BillSplitterPro() {
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <Sidebar>
         <SidebarContent className="p-2 space-y-4">
           <PeoplePanel
@@ -287,6 +312,7 @@ export default function BillSplitterPro() {
                 orders={billState.orders}
                 onRemoveOrder={handleRemoveOrder}
                 onAssignItem={handleAssignItem}
+                onUpdateOrder={handleUpdateOrder}
               />
               <SummaryPanel
                 costs={billState.costs}
