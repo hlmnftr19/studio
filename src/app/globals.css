@@ -8,7 +8,7 @@ body {
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 210 20% 96.1%;
     --foreground: 224 71% 4%;
     --card: 0 0% 100%;
     --card-foreground: 224 71% 4%;
@@ -18,7 +18,7 @@ body {
     --primary-foreground: 210 20% 98%;
     --secondary: 194 50% 90%;
     --secondary-foreground: 194 71% 20%;
-    --muted: 210 20% 96.1%;
+    --muted: 210 20% 92%;
     --muted-foreground: 215 16% 47%;
     --accent: 150 56% 45%;
     --accent-foreground: 210 20% 98%;
