@@ -274,20 +274,13 @@ export default function BillSplitterPro() {
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="flex items-center justify-between p-4 border-b">
+        <header className="flex items-center gap-4 p-4 border-b">
+            <SidebarTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <PanelLeft />
+                </Button>
+            </SidebarTrigger>
             <h1 className="text-xl font-bold">BagiRata Pro</h1>
-            <div className="flex items-center gap-2">
-              <SidebarTrigger asChild className="md:hidden">
-                  <Button variant="ghost" size="icon">
-                      <PanelLeft />
-                  </Button>
-              </SidebarTrigger>
-               <SidebarTrigger asChild className="hidden md:flex">
-                  <Button variant="ghost" size="icon">
-                      <PanelLeft />
-                  </Button>
-              </SidebarTrigger>
-            </div>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
