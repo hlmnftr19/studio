@@ -129,7 +129,7 @@ export function OrdersPanel({
             </AccordionTrigger>
             <AccordionContent className="p-4 pt-0">
               <div className="space-y-4">
-                {personSpecificOrders.length > 0 && (
+                {personSpecificOrders.length > 0 ? (
                   <div>
                     <h4 className="font-semibold my-3 text-sm">Pesanan:</h4>
                     <div className="space-y-2">
@@ -164,21 +164,29 @@ export function OrdersPanel({
                         <span className="font-bold text-lg text-foreground">{formatCurrency(summary.subtotal)}</span>
                     </div>
                   </div>
+                ) : (
+                  <div className="text-center text-muted-foreground py-6">
+                    <ShoppingBasket className="h-10 w-10 mx-auto mb-2 text-gray-400" />
+                    <p className="font-medium text-foreground">Belum ada pesanan</p>
+                    <p className="text-sm">Pilih item dari menu di bawah untuk ditambahkan.</p>
+                  </div>
                 )}
                 
+                <Separator className="my-4" />
+                
                 <div className="pt-2">
-                  <h4 className="font-semibold mb-2 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
-                  <div className="flex flex-wrap gap-2">
+                  <h4 className="font-semibold mb-3 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                     {menu.map(item => (
                       <Button 
                         key={item.id} 
                         variant="outline"
                         size="sm"
-                        className="h-auto rounded-full px-3 py-1.5 text-sm"
+                        className="h-auto w-full flex-col items-start justify-start p-2 text-left"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
-                        <PlusCircle className="h-4 w-4 mr-1.5"/>
-                        {item.name}
+                        <span className="font-semibold text-secondary-foreground">{item.name}</span>
+                        <span className="text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
                       </Button>
                     ))}
                   </div>
@@ -192,3 +200,5 @@ export function OrdersPanel({
     </Accordion>
   );
 }
+
+    

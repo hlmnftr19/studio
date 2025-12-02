@@ -11,7 +11,7 @@ import { RestaurantPanel } from './RestaurantPanel';
 import { HistoryDrawer } from './HistoryDrawer';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
-import { Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
+import { Sidebar, SidebarInset, SidebarContent, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
 import { PanelLeft, Users, History as HistoryIcon, LogIn, User as UserIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,11 +36,11 @@ const initialBillState: BillState = {
   restaurants: initialRestaurants,
   activeRestaurantId: initialRestaurants[0]?.id || null,
   orders: [],
-  costs: { tax: 8, discount: 0, service: 0, other: 0, taxCalculation: 'before_service' },
+  costs: { tax: 10, discount: 0, service: 5, other: 0, taxCalculation: 'before_service' },
   date: new Date().toISOString(),
 };
 
-export default function BillSplitterPro() {
+function BillSplitterProInternal() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
   const [history, setHistory] = useState<BillState[]>([]);
   const [isMounted, setIsMounted] = useState(false);
@@ -463,10 +463,20 @@ export default function BillSplitterPro() {
               <h1 className="text-xl font-bold">BagiRata Pro</h1>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
-                <HistoryIcon className="h-4 w-4" />
-                <span className="sr-only">Buka Riwayat</span>
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
+                      <HistoryIcon className="h-4 w-4" />
+                      <span className="sr-only">Buka Riwayat</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Lihat Riwayat Tagihan</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
                {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -496,7 +506,7 @@ export default function BillSplitterPro() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button onClick={handleLogin} disabled={loading}>
+                      <Button onClick={handleLogin} disabled={loading} variant="default">
                         {loading ? 'Memuat...' : <><LogIn className="mr-2 h-4 w-4" /> Masuk</>}
                       </Button>
                     </TooltipTrigger>
@@ -597,5 +607,11 @@ export default function BillSplitterPro() {
     </>
   );
 }
+
+export default function BillSplitterPro() {
+  const { open } = useSidebar();
+  return <BillSplitterProInternal />;
+}
+    
 
     
