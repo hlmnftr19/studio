@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { formatCurrency, cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
-import { FileDown, Printer, RotateCcw, Share2, Calendar as CalendarIcon, Wallet, Utensils } from 'lucide-react';
+import { FileDown, Printer, Share2, Calendar as CalendarIcon, Wallet, Utensils, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -25,7 +25,7 @@ type SummaryPanelProps = {
   taxAmount: number;
   grandTotalRounded: number;
   onCostsChange: (newCosts: Partial<Costs>) => void;
-  onReset: () => void;
+  onFinalizeAndSave: () => void;
   fullBillState: BillState;
   onDateChange: (date: Date | undefined) => void;
 };
@@ -37,7 +37,7 @@ export function SummaryPanel({
     taxAmount,
     grandTotalRounded,
     onCostsChange, 
-    onReset,
+    onFinalizeAndSave,
     fullBillState,
     onDateChange
 }: SummaryPanelProps) {
@@ -275,13 +275,10 @@ export function SummaryPanel({
               <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Ekspor CSV</Button>
               <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Cetak</Button>
               <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Bagikan</Button>
-              <Button onClick={onReset} variant="destructive" className="bg-destructive/90"><RotateCcw className="mr-2"/>Hapus Tagihan</Button>
+              <Button onClick={onFinalizeAndSave} variant="default" className="bg-green-600 hover:bg-green-700"><Save className="mr-2"/>Selesaikan & Simpan</Button>
             </div>
         </CardFooter>
       </Card>
     </div>
   );
 }
-
-    
-    

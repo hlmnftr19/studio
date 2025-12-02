@@ -7,20 +7,25 @@ import { PeoplePanel } from './PeoplePanel';
 import { OrdersPanel } from './OrdersPanel';
 import { SummaryPanel } from './SummaryPanel';
 import { RestaurantPanel } from './RestaurantPanel';
+import { HistoryDrawer } from './HistoryDrawer';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft, Users } from 'lucide-react';
+import { PanelLeft, Users, History } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Checkbox } from '../ui/checkbox';
 import { Badge } from '../ui/badge';
+import { nanoid } from 'nanoid';
 
-const LOCAL_STORAGE_KEY = 'billSplitterProState';
+
+const CURRENT_BILL_STORAGE_KEY = 'billSplitterProState';
+const HISTORY_STORAGE_KEY = 'billSplitterProHistory';
 
 const initialBillState: BillState = {
+  id: nanoid(),
   people: [{ id: 'person-1', name: 'Anda' }],
   restaurants: initialRestaurants,
   activeRestaurantId: initialRestaurants[0]?.id || null,
@@ -31,33 +36,33 @@ const initialBillState: BillState = {
 
 export default function BillSplitterPro() {
   const [billState, setBillState] = useState<BillState>(initialBillState);
+  const [history, setHistory] = useState<BillState[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
   const [visiblePersonIds, setVisiblePersonIds] = useState<string[]>([]);
   const [isPeopleSelectorOpen, setPeopleSelectorOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
 
   useEffect(() => {
     try {
-      const savedState = localStorage.getItem(LOCAL_STORAGE_KEY);
+      // Load current bill
+      const savedState = localStorage.getItem(CURRENT_BILL_STORAGE_KEY);
       if (savedState) {
-        const parsedState = JSON.parse(savedState);
-        // Basic validation to check if the loaded state is reasonable
+        const parsedState = JSON.parse(savedState) as BillState;
         if (parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
-          // Ensure new fields have default values if loading old state
+          if (!parsedState.id) parsedState.id = nanoid();
           if (!parsedState.date) parsedState.date = new Date().toISOString();
           if (!parsedState.costs.taxCalculation) parsedState.costs.taxCalculation = 'before_service';
-           // Migration: If service/discount are percentages, convert to 0 for nominal.
           if (parsedState.costs.service > 1 && parsedState.costs.service <=100) parsedState.costs.service = 0;
           if (parsedState.costs.discount > 1 && parsedState.costs.discount <= 100) parsedState.costs.discount = 0;
           
           setBillState(parsedState);
-          // Initialize visible people with everyone from the saved state
           setVisiblePersonIds(parsedState.people.map((p: Person) => p.id));
         } else {
-            // If state is malformed, start fresh but keep what we can
             setBillState(prev => ({
                 ...initialBillState,
+                id: nanoid(),
                 restaurants: parsedState.restaurants || initialRestaurants,
                 activeRestaurantId: parsedState.activeRestaurantId || initialRestaurants[0]?.id || null
             }));
@@ -66,10 +71,20 @@ export default function BillSplitterPro() {
       } else {
         setVisiblePersonIds(initialBillState.people.map(p => p.id));
       }
+
+      // Load history
+      const savedHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if(savedHistory) {
+          const parsedHistory = JSON.parse(savedHistory) as BillState[];
+          if(Array.isArray(parsedHistory)){
+              setHistory(parsedHistory);
+          }
+      }
+
     } catch (error) {
       console.error("Failed to load state from localStorage", error);
-      // In case of error, start with a clean slate
       setBillState(initialBillState);
+      setHistory([]);
       setVisiblePersonIds(initialBillState.people.map(p => p.id));
     } finally {
       setIsMounted(true);
@@ -79,7 +94,10 @@ export default function BillSplitterPro() {
   useEffect(() => {
     if (isMounted) {
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(billState));
+        // Save current bill
+        localStorage.setItem(CURRENT_BILL_STORAGE_KEY, JSON.stringify(billState));
+        // Save history
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
         toast({
@@ -89,7 +107,7 @@ export default function BillSplitterPro() {
         })
       }
     }
-  }, [billState, isMounted, toast]);
+  }, [billState, history, isMounted, toast]);
 
   const activeMenu = useMemo(() => {
     const activeRestaurant = billState.restaurants.find(r => r.id === billState.activeRestaurantId);
@@ -321,18 +339,39 @@ export default function BillSplitterPro() {
     }
   };
 
-  const handleReset = () => {
-    const newState = {
+  const handleFinalizeAndSave = () => {
+    if (calculatedTotals.grandTotal === 0) {
+      toast({ variant: 'destructive', title: 'Tagihan Kosong', description: 'Tidak dapat menyimpan tagihan kosong ke riwayat.' });
+      return;
+    }
+    
+    // Add current bill to history
+    setHistory(prevHistory => [billState, ...prevHistory]);
+
+    // Reset current bill state
+    const newBill = {
       ...initialBillState,
+      id: nanoid(), // new unique ID for the new bill
       restaurants: billState.restaurants, // Keep restaurants
       activeRestaurantId: billState.activeRestaurantId,
     };
-    setBillState(newState);
-    setVisiblePersonIds(newState.people.map(p => p.id));
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
-    toast({ title: "Tagihan Dihapus", description: "Orang dan pesanan telah dihapus. Restoran dan menu tetap ada." });
+    setBillState(newBill);
+    setVisiblePersonIds(newBill.people.map(p => p.id));
+    
+    toast({ title: "Tagihan Disimpan", description: "Tagihan saat ini telah dipindahkan ke riwayat." });
   }
+
+  const handleLoadFromHistory = (historyBill: BillState) => {
+    setBillState(historyBill);
+    setVisiblePersonIds(historyBill.people.map(p => p.id));
+    setIsHistoryOpen(false);
+    toast({ title: 'Riwayat Dimuat', description: 'Tagihan dari riwayat telah dimuat.' });
+  };
   
+  const handleDeleteFromHistory = (billId: string) => {
+    setHistory(prev => prev.filter(b => b.id !== billId));
+    toast({ title: 'Riwayat Dihapus', description: 'Tagihan yang dipilih telah dihapus dari riwayat.' });
+  };
 
   const handleAddRestaurant = (name: string) => {
     handleStateChange(draft => {
@@ -379,6 +418,14 @@ export default function BillSplitterPro() {
 
   return (
     <SidebarProvider defaultOpen={false}>
+      <HistoryDrawer 
+        isOpen={isHistoryOpen} 
+        onOpenChange={setIsHistoryOpen}
+        history={history}
+        onLoadBill={handleLoadFromHistory}
+        onDeleteBill={handleDeleteFromHistory}
+        restaurants={billState.restaurants}
+      />
       <Sidebar>
         <SidebarContent className="p-2 space-y-4">
           <PeoplePanel
@@ -400,13 +447,19 @@ export default function BillSplitterPro() {
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="flex items-center gap-4 p-4 border-b">
-            <SidebarTrigger asChild>
-                <Button variant="ghost" size="icon">
-                    <PanelLeft />
-                </Button>
-            </SidebarTrigger>
-            <h1 className="text-xl font-bold">BagiRata Pro</h1>
+        <header className="flex items-center justify-between gap-4 p-4 border-b">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                      <PanelLeft />
+                  </Button>
+              </SidebarTrigger>
+              <h1 className="text-xl font-bold">BagiRata Pro</h1>
+            </div>
+            <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
+              <History className="h-4 w-4" />
+              <span className="sr-only">Buka Riwayat</span>
+            </Button>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
@@ -485,7 +538,7 @@ export default function BillSplitterPro() {
                 taxAmount={calculatedTotals.taxAmount}
                 grandTotalRounded={calculatedTotals.grandTotalRounded}
                 onCostsChange={handleCostsChange}
-                onReset={handleReset}
+                onFinalizeAndSave={handleFinalizeAndSave}
                 fullBillState={billState}
                 onDateChange={handleDateChange}
               />
@@ -495,5 +548,3 @@ export default function BillSplitterPro() {
     </SidebarProvider>
   );
 }
-
-    

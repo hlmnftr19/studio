@@ -35,6 +35,7 @@ export interface Restaurant {
 }
 
 export interface BillState {
+  id: string;
   people: Person[];
   restaurants: Restaurant[];
   activeRestaurantId: string | null;
@@ -55,5 +56,3 @@ export type CalculatedEntry = {
   total: number;
   rounded: number;
 };
-
-    
