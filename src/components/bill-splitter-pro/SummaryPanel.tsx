@@ -7,26 +7,51 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
-import { FileDown, Printer, RotateCcw, Share2, Copy } from 'lucide-react';
+import { FileDown, Printer, RotateCcw, Share2, Calendar as CalendarIcon, Wallet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
 
 type SummaryPanelProps = {
   costs: Costs;
   summaryData: CalculatedEntry[];
   grandTotal: number;
+  taxAmount: number;
+  discountAmount: number;
+  serviceChargeAmount: number;
   onCostsChange: (newCosts: Partial<Costs>) => void;
   onReset: () => void;
   fullBillState: BillState;
+  onDateChange: (date: Date | undefined) => void;
 };
 
-export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, onReset, fullBillState }: SummaryPanelProps) {
+export function SummaryPanel({ 
+    costs, 
+    summaryData, 
+    grandTotal, 
+    taxAmount,
+    discountAmount,
+    serviceChargeAmount,
+    onCostsChange, 
+    onReset,
+    fullBillState,
+    onDateChange
+}: SummaryPanelProps) {
     const { toast } = useToast();
+    const billDate = new Date(fullBillState.date);
 
     const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof Costs) => {
         const value = e.target.value;
         onCostsChange({ [key]: value === '' ? 0 : parseFloat(value) });
+    };
+
+    const handleTaxCalcChange = (value: 'before_service' | 'after_service') => {
+        onCostsChange({ taxCalculation: value });
     };
     
     const handlePrint = () => {
@@ -66,32 +91,86 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Ringkasan & Biaya</CardTitle>
-        <CardDescription>Sesuaikan biaya akhir dan lihat rinciannya.</CardDescription>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>3. Ringkasan & Biaya</CardTitle>
+                <CardDescription>Sesuaikan biaya akhir dan lihat rinciannya.</CardDescription>
+            </div>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className={cn(
+                            "w-[240px] justify-start text-left font-normal",
+                            !billDate && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {billDate ? format(billDate, "PPP", { locale: id }) : <span>Pilih tanggal</span>}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                        mode="single"
+                        selected={billDate}
+                        onSelect={onDateChange}
+                        initialFocus
+                    />
+                </PopoverContent>
+            </Popover>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <div className="space-y-2">
                 <Label htmlFor="tax">Pajak (%)</Label>
                 <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
+                <p className="text-xs text-muted-foreground">Jumlah Pajak: {formatCurrency(taxAmount)}</p>
             </div>
             <div className="space-y-2">
                 <Label htmlFor="discount">Diskon (%)</Label>
                 <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 10" />
+                <p className="text-xs text-muted-foreground">Jumlah Diskon: -{formatCurrency(discountAmount)}</p>
             </div>
             <div className="space-y-2">
-                <Label htmlFor="service">Layanan/Pengiriman</Label>
-                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 5000" />
+                <Label htmlFor="service">Layanan/Pengiriman (%)</Label>
+                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 5" />
+                <p className="text-xs text-muted-foreground">Jumlah Layanan: {formatCurrency(serviceChargeAmount)}</p>
             </div>
             <div className="space-y-2">
-                <Label htmlFor="other">Biaya Lainnya</Label>
+                <Label htmlFor="other">Biaya Lainnya (Rupiah)</Label>
                 <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="cth., 2500" />
             </div>
+        </div>
+
+        <div className="space-y-3">
+            <Label>Opsi Perhitungan Pajak</Label>
+            <RadioGroup 
+                value={costs.taxCalculation} 
+                onValueChange={handleTaxCalcChange} 
+                className="flex space-x-4"
+            >
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="before_service" id="before_service" />
+                    <Label htmlFor="before_service" className="font-normal">Sebelum biaya layanan</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="after_service" id="after_service" />
+                    <Label htmlFor="after_service" className="font-normal">Setelah biaya layanan</Label>
+                </div>
+            </RadioGroup>
         </div>
 
         <Separator />
         
         <div className="printable-area">
+            <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">Rincian Pembayaran</h3>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Wallet className="h-4 w-4"/>
+                    Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(summaryData.reduce((acc, p) => acc + p.rounded, 0))}</span>
+                </div>
+            </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -111,12 +190,6 @@ export function SummaryPanel({ costs, summaryData, grandTotal, onCostsChange, on
                 </TableRow>
               ))}
             </TableBody>
-            <TableFooter>
-                <TableRow>
-                    <TableCell colSpan={3} className="font-bold">Grand Total</TableCell>
-                    <TableCell className="text-right font-bold text-lg text-primary-foreground/90">{formatCurrency(summaryData.reduce((acc, p) => acc + p.rounded, 0))}</TableCell>
-                </TableRow>
-            </TableFooter>
           </Table>
         </div>
       </CardContent>

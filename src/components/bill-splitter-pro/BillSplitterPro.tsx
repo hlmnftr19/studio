@@ -21,7 +21,8 @@ const initialBillState: BillState = {
   restaurants: initialRestaurants,
   activeRestaurantId: initialRestaurants[0]?.id || null,
   orders: [],
-  costs: { tax: 8, discount: 0, service: 15, other: 0 },
+  costs: { tax: 8, discount: 0, service: 15, other: 0, taxCalculation: 'before_service' },
+  date: new Date().toISOString(),
 };
 
 export default function BillSplitterPro() {
@@ -35,6 +36,9 @@ export default function BillSplitterPro() {
       if (savedState) {
         const parsedState = JSON.parse(savedState);
         if (parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
+          // Ensure new fields have default values if loading old state
+          if (!parsedState.date) parsedState.date = new Date().toISOString();
+          if (!parsedState.costs.taxCalculation) parsedState.costs.taxCalculation = 'before_service';
           setBillState(parsedState);
         }
       }
@@ -64,7 +68,7 @@ export default function BillSplitterPro() {
     setBillState(produce(updater));
   }, []);
 
-  const calculatedTotals = useMemo((): { summary: CalculatedEntry[], grandTotal: number } => {
+  const calculatedTotals = useMemo(() => {
     const personSubtotals: Record<string, number> = {};
     billState.people.forEach(p => personSubtotals[p.id] = 0);
 
@@ -100,13 +104,24 @@ export default function BillSplitterPro() {
         total: 0,
         rounded: 0,
       }));
-      return { summary, grandTotal: 0 };
+      return { summary, grandTotal: 0, taxAmount: 0, discountAmount: 0, serviceChargeAmount: 0 };
+    }
+    
+    const { tax, discount, service, other, taxCalculation } = billState.costs;
+
+    let taxAmount = 0;
+    const discountAmount = totalSubtotal * (discount / 100);
+    const serviceChargeAmount = totalSubtotal * (service / 100);
+
+    if (taxCalculation === 'before_service') {
+        // Tax is calculated on subtotal
+        taxAmount = (totalSubtotal - discountAmount) * (tax / 100);
+    } else { // 'after_service'
+        // Tax is calculated on subtotal + service
+        taxAmount = (totalSubtotal - discountAmount + serviceChargeAmount) * (tax / 100);
     }
 
-    const taxAmount = totalSubtotal * (billState.costs.tax / 100);
-    const discountAmount = totalSubtotal * (billState.costs.discount / 100);
-    const serviceCharge = totalSubtotal > 0 ? (billState.costs.service / 100) * totalSubtotal : 0;
-    const totalSharedCosts = taxAmount - discountAmount + serviceCharge + billState.costs.other;
+    const totalSharedCosts = taxAmount - discountAmount + serviceChargeAmount + other;
 
     const summary = billState.people.map(p => {
       const subtotal = personSubtotals[p.id] || 0;
@@ -125,7 +140,7 @@ export default function BillSplitterPro() {
 
     const grandTotal = summary.reduce((sum, entry) => sum + entry.total, 0);
 
-    return { summary, grandTotal };
+    return { summary, grandTotal, taxAmount, discountAmount, serviceChargeAmount };
   }, [billState, activeMenu]);
 
   const handleAddPerson = (name: string) => {
@@ -187,13 +202,19 @@ export default function BillSplitterPro() {
   
   const handleAssignItem = (menuItemId: string, personId: string) => {
     handleStateChange(draft => {
-      // Logic to handle quantity vs split will be in OrdersPanel
       const existingOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.personIds.length === 1 && o.personIds[0] === personId && o.type === 'quantity');
 
       if (existingOrder) {
         existingOrder.quantity += 1;
       } else {
-        draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId], type: 'split', quantity: 1 });
+        const existingSplitOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.type === 'split');
+        if (existingSplitOrder) {
+          if (!existingSplitOrder.personIds.includes(personId)) {
+            existingSplitOrder.personIds.push(personId);
+          }
+        } else {
+          draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId], type: 'split', quantity: 1 });
+        }
       }
     });
   };
@@ -219,6 +240,14 @@ export default function BillSplitterPro() {
     });
   };
   
+  const handleDateChange = (date: Date | undefined) => {
+    if (date) {
+      handleStateChange(draft => {
+        draft.date = date.toISOString();
+      });
+    }
+  };
+
   const handleReset = () => {
     setBillState(initialBillState);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
@@ -318,9 +347,13 @@ export default function BillSplitterPro() {
                 costs={billState.costs}
                 summaryData={calculatedTotals.summary}
                 grandTotal={calculatedTotals.grandTotal}
+                taxAmount={calculatedTotals.taxAmount}
+                discountAmount={calculatedTotals.discountAmount}
+                serviceChargeAmount={calculatedTotals.serviceChargeAmount}
                 onCostsChange={handleCostsChange}
                 onReset={handleReset}
                 fullBillState={billState}
+                onDateChange={handleDateChange}
               />
             </div>
         </main>

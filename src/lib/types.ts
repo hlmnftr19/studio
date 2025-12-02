@@ -25,6 +25,7 @@ export interface Costs {
   discount: number;
   service: number;
   other: number;
+  taxCalculation: 'before_service' | 'after_service';
 }
 
 export interface Restaurant {
@@ -39,6 +40,7 @@ export interface BillState {
   activeRestaurantId: string | null;
   orders: OrderItem[];
   costs: Costs;
+  date: string;
 }
 
 export type CalculatedEntry = {
