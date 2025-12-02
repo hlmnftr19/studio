@@ -21,7 +21,7 @@ const initialBillState: BillState = {
   restaurants: initialRestaurants,
   activeRestaurantId: initialRestaurants[0]?.id || null,
   orders: [],
-  costs: { tax: 8, discount: 0, service: 15, other: 0, taxCalculation: 'before_service' },
+  costs: { tax: 8, discount: 0, service: 0, other: 0, taxCalculation: 'before_service' },
   date: new Date().toISOString(),
 };
 
@@ -39,6 +39,9 @@ export default function BillSplitterPro() {
           // Ensure new fields have default values if loading old state
           if (!parsedState.date) parsedState.date = new Date().toISOString();
           if (!parsedState.costs.taxCalculation) parsedState.costs.taxCalculation = 'before_service';
+           // Migration: If service/discount are percentages, convert to 0 for nominal.
+          if (parsedState.costs.service > 1) parsedState.costs.service = 0;
+          if (parsedState.costs.discount > 1) parsedState.costs.discount = 0;
           setBillState(parsedState);
         }
       }
@@ -100,47 +103,61 @@ export default function BillSplitterPro() {
         personId: p.id,
         personName: p.name,
         subtotal: 0,
-        sharedCosts: 0,
+        discountShare: 0,
+        serviceShare: 0,
+        taxShare: 0,
+        otherShare: 0,
         total: 0,
         rounded: 0,
       }));
-      return { summary, grandTotal: 0, taxAmount: 0, discountAmount: 0, serviceChargeAmount: 0 };
+      return { summary, grandTotal: 0, taxAmount: 0, grandTotalRounded: 0 };
     }
     
     const { tax, discount, service, other, taxCalculation } = billState.costs;
 
-    let taxAmount = 0;
-    const discountAmount = totalSubtotal * (discount / 100);
-    const serviceChargeAmount = totalSubtotal * (service / 100);
-
-    if (taxCalculation === 'before_service') {
-        // Tax is calculated on subtotal
-        taxAmount = (totalSubtotal - discountAmount) * (tax / 100);
-    } else { // 'after_service'
-        // Tax is calculated on subtotal + service
-        taxAmount = (totalSubtotal - discountAmount + serviceChargeAmount) * (tax / 100);
+    // The base for tax calculation
+    const subtotalAfterDiscount = totalSubtotal - discount;
+    
+    let taxBase = subtotalAfterDiscount;
+    if (taxCalculation === 'after_service') {
+        taxBase += service;
     }
 
-    const totalSharedCosts = taxAmount - discountAmount + serviceChargeAmount + other;
+    const taxAmount = taxBase * (tax / 100);
 
     const summary = billState.people.map(p => {
       const subtotal = personSubtotals[p.id] || 0;
       const proportionalShare = totalSubtotal > 0 ? subtotal / totalSubtotal : 0;
-      const sharedCosts = totalSharedCosts * proportionalShare;
-      const total = subtotal + sharedCosts;
+      
+      const discountShare = discount * proportionalShare;
+      const serviceShare = service * proportionalShare;
+      const otherShare = other * proportionalShare;
+      
+      let personTaxBase = (subtotal - discountShare);
+      if (taxCalculation === 'after_service') {
+        personTaxBase += serviceShare;
+      }
+      const taxShare = personTaxBase * (tax / 100);
+
+      const total = subtotal - discountShare + serviceShare + taxShare + otherShare;
+      
       return {
         personId: p.id,
         personName: p.name,
         subtotal,
-        sharedCosts,
+        discountShare,
+        serviceShare,
+        taxShare,
+        otherShare,
         total,
         rounded: Math.ceil(total),
       };
     });
 
     const grandTotal = summary.reduce((sum, entry) => sum + entry.total, 0);
+    const grandTotalRounded = summary.reduce((acc, p) => acc + p.rounded, 0);
 
-    return { summary, grandTotal, taxAmount, discountAmount, serviceChargeAmount };
+    return { summary, grandTotal, taxAmount, grandTotalRounded };
   }, [billState, activeMenu]);
 
   const handleAddPerson = (name: string) => {
@@ -348,8 +365,7 @@ export default function BillSplitterPro() {
                 summaryData={calculatedTotals.summary}
                 grandTotal={calculatedTotals.grandTotal}
                 taxAmount={calculatedTotals.taxAmount}
-                discountAmount={calculatedTotals.discountAmount}
-                serviceChargeAmount={calculatedTotals.serviceChargeAmount}
+                grandTotalRounded={calculatedTotals.grandTotalRounded}
                 onCostsChange={handleCostsChange}
                 onReset={handleReset}
                 fullBillState={billState}

@@ -21,9 +21,9 @@ export interface OrderItem {
 }
 
 export interface Costs {
-  tax: number;
-  discount: number;
-  service: number;
+  tax: number; // percentage
+  discount: number; // nominal value
+  service: number; // nominal value
   other: number;
   taxCalculation: 'before_service' | 'after_service';
 }
@@ -47,7 +47,10 @@ export type CalculatedEntry = {
   personId: string;
   personName: string;
   subtotal: number;
-  sharedCosts: number;
+  discountShare: number;
+  serviceShare: number;
+  taxShare: number;
+  otherShare: number;
   total: number;
   rounded: number;
 };

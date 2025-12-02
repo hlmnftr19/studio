@@ -5,7 +5,7 @@ import type { Costs, CalculatedEntry, BillState } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
@@ -22,8 +22,7 @@ type SummaryPanelProps = {
   summaryData: CalculatedEntry[];
   grandTotal: number;
   taxAmount: number;
-  discountAmount: number;
-  serviceChargeAmount: number;
+  grandTotalRounded: number;
   onCostsChange: (newCosts: Partial<Costs>) => void;
   onReset: () => void;
   fullBillState: BillState;
@@ -35,8 +34,7 @@ export function SummaryPanel({
     summaryData, 
     grandTotal, 
     taxAmount,
-    discountAmount,
-    serviceChargeAmount,
+    grandTotalRounded,
     onCostsChange, 
     onReset,
     fullBillState,
@@ -69,14 +67,32 @@ export function SummaryPanel({
 
     const handleExportCSV = () => {
         let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += "Orang,Subtotal,Biaya Bersama,Total,Total Dibulatkan\r\n";
+        csvContent += "Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
 
         summaryData.forEach(entry => {
-            const row = [entry.personName, entry.subtotal.toFixed(2), entry.sharedCosts.toFixed(2), entry.total.toFixed(2), entry.rounded.toFixed(2)].join(",");
+            const row = [
+                entry.personName, 
+                entry.subtotal.toFixed(2), 
+                entry.discountShare.toFixed(2), 
+                entry.serviceShare.toFixed(2),
+                entry.taxShare.toFixed(2),
+                entry.otherShare.toFixed(2),
+                entry.total.toFixed(2), 
+                entry.rounded.toFixed(2)
+            ].join(",");
             csvContent += row + "\r\n";
         });
         
-        const totalRow = ["GRAND TOTAL", "", "", grandTotal.toFixed(2), summaryData.reduce((acc, p) => acc + p.rounded, 0).toFixed(2)].join(",");
+        const totalRow = [
+            "GRAND TOTAL", 
+            summaryData.reduce((acc, p) => acc + p.subtotal, 0).toFixed(2),
+            summaryData.reduce((acc, p) => acc + p.discountShare, 0).toFixed(2),
+            summaryData.reduce((acc, p) => acc + p.serviceShare, 0).toFixed(2),
+            summaryData.reduce((acc, p) => acc + p.taxShare, 0).toFixed(2),
+            summaryData.reduce((acc, p) => acc + p.otherShare, 0).toFixed(2),
+            grandTotal.toFixed(2), 
+            grandTotalRounded.toFixed(2)
+        ].join(",");
         csvContent += totalRow + "\r\n";
 
         const encodedUri = encodeURI(csvContent);
@@ -127,15 +143,13 @@ export function SummaryPanel({
                 <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
                 <p className="text-xs text-muted-foreground">Jumlah Pajak: {formatCurrency(taxAmount)}</p>
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="discount">Diskon (%)</Label>
-                <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 10" />
-                <p className="text-xs text-muted-foreground">Jumlah Diskon: -{formatCurrency(discountAmount)}</p>
+             <div className="space-y-2">
+                <Label htmlFor="service">Layanan/Pengiriman (Rupiah)</Label>
+                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 20000" />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="service">Layanan/Pengiriman (%)</Label>
-                <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 5" />
-                <p className="text-xs text-muted-foreground">Jumlah Layanan: {formatCurrency(serviceChargeAmount)}</p>
+                <Label htmlFor="discount">Diskon (Rupiah)</Label>
+                <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 5000" />
             </div>
             <div className="space-y-2">
                 <Label htmlFor="other">Biaya Lainnya (Rupiah)</Label>
@@ -168,7 +182,7 @@ export function SummaryPanel({
                 <h3 className="text-lg font-semibold">Rincian Pembayaran</h3>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Wallet className="h-4 w-4"/>
-                    Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(summaryData.reduce((acc, p) => acc + p.rounded, 0))}</span>
+                    Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(grandTotalRounded)}</span>
                 </div>
             </div>
           <Table>
@@ -176,6 +190,8 @@ export function SummaryPanel({
               <TableRow>
                 <TableHead>Orang</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
+                <TableHead className="text-right text-red-600">Diskon</TableHead>
+                <TableHead className="text-right text-green-600">Layanan</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right font-bold">Dibulatkan</TableHead>
               </TableRow>
@@ -185,6 +201,8 @@ export function SummaryPanel({
                 <TableRow key={entry.personId}>
                   <TableCell className="font-medium">{entry.personName}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{formatCurrency(entry.subtotal)}</TableCell>
+                  <TableCell className="text-right text-red-600">-{formatCurrency(entry.discountShare)}</TableCell>
+                  <TableCell className="text-right text-green-600">+{formatCurrency(entry.serviceShare)}</TableCell>
                   <TableCell className="text-right">{formatCurrency(entry.total)}</TableCell>
                   <TableCell className="text-right font-bold text-primary-foreground/90">{formatCurrency(entry.rounded)}</TableCell>
                 </TableRow>
