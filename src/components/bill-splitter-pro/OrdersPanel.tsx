@@ -103,7 +103,7 @@ export function OrdersPanel({
 
         return (
           <AccordionItem value={person.id} key={person.id} className="border rounded-lg bg-card">
-             <div className="flex items-center p-4">
+            <div className="flex items-center p-4">
               <AccordionTrigger className="p-0 hover:no-underline flex-grow">
                 <div className="flex flex-row items-center gap-4 w-full">
                   <Avatar>
@@ -145,9 +145,9 @@ export function OrdersPanel({
                     {menu.map(item => (
                       <Button 
                         key={item.id} 
-                        variant="default"
+                        variant="outline"
                         size="sm"
-                        className="h-auto rounded-full px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white"
+                        className="h-auto rounded-full px-3 py-1.5 text-sm"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
                         <PlusCircle className="h-4 w-4 mr-1.5"/>
