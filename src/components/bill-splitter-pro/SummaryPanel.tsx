@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { formatCurrency, cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
-import { FileDown, Printer, RotateCcw, Share2, Calendar as CalendarIcon, Wallet } from 'lucide-react';
+import { FileDown, Printer, RotateCcw, Share2, Calendar as CalendarIcon, Wallet, Utensils } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -44,6 +44,8 @@ export function SummaryPanel({
     const { toast } = useToast();
     const billDate = new Date(fullBillState.date);
     const activeSummaryData = summaryData.filter(entry => entry.subtotal > 0);
+    const activeRestaurant = fullBillState.restaurants.find(r => r.id === fullBillState.activeRestaurantId);
+
 
     const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof Costs) => {
         const value = e.target.value;
@@ -77,39 +79,51 @@ export function SummaryPanel({
     }
 
     const handleExportCSV = () => {
+        const restaurantName = activeRestaurant ? activeRestaurant.name : "N/A";
+        const formattedDate = format(billDate, "PPPP", { locale: id });
+    
         let csvContent = "data:text/csv;charset=utf-8,";
+    
+        // Add header info
+        csvContent += `Rincian Pembayaran untuk:,"${restaurantName}"\r\n`;
+        csvContent += `Tanggal:,"${formattedDate}"\r\n`;
+        csvContent += "\r\n"; // Add a blank line for separation
+    
+        // Add table headers
         csvContent += "Nama Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
-
+    
+        // Add data rows
         activeSummaryData.forEach(entry => {
             const row = [
-                entry.personName, 
-                entry.subtotal.toFixed(2), 
-                entry.discountShare.toFixed(2), 
-                entry.serviceShare.toFixed(2),
-                entry.taxShare.toFixed(2),
-                entry.otherShare.toFixed(2),
-                entry.total.toFixed(2), 
-                entry.rounded.toFixed(2)
+                `"${entry.personName}"`, 
+                entry.subtotal, 
+                entry.discountShare, 
+                entry.serviceShare,
+                entry.taxShare,
+                entry.otherShare,
+                entry.total, 
+                entry.rounded
             ].join(",");
             csvContent += row + "\r\n";
         });
         
+        // Add footer/total row
         const totalRow = [
             "GRAND TOTAL", 
-            summaryData.reduce((acc, p) => acc + p.subtotal, 0).toFixed(2),
-            summaryData.reduce((acc, p) => acc + p.discountShare, 0).toFixed(2),
-            summaryData.reduce((acc, p) => acc + p.serviceShare, 0).toFixed(2),
-            summaryData.reduce((acc, p) => acc + p.taxShare, 0).toFixed(2),
-            summaryData.reduce((acc, p) => acc + p.otherShare, 0).toFixed(2),
-            grandTotal.toFixed(2), 
-            grandTotalRounded.toFixed(2)
+            summaryData.reduce((acc, p) => acc + p.subtotal, 0),
+            summaryData.reduce((acc, p) => acc + p.discountShare, 0),
+            summaryData.reduce((acc, p) => acc + p.serviceShare, 0),
+            summaryData.reduce((acc, p) => acc + p.taxShare, 0),
+            summaryData.reduce((acc, p) => acc + p.otherShare, 0),
+            grandTotal, 
+            grandTotalRounded
         ].join(",");
         csvContent += totalRow + "\r\n";
-
+    
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "ringkasan_tagihan.csv");
+        link.setAttribute("download", `rincian_tagihan_${restaurantName.replace(/\s/g, '_')}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -195,12 +209,18 @@ export function SummaryPanel({
                 <div>
                     <CardTitle>Rincian Pembayaran</CardTitle>
                     <CardDescription>Rincian total pembayaran untuk setiap orang.</CardDescription>
-                    <p className="text-sm text-foreground/80 mt-2 flex items-center font-medium">
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {format(billDate, "PPPP", { locale: id })}
-                    </p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-sm text-foreground/80 flex items-center font-medium">
+                          <Utensils className="mr-2 h-4 w-4" />
+                          {activeRestaurant ? activeRestaurant.name : 'Restoran belum dipilih'}
+                      </p>
+                      <p className="text-sm text-foreground/80 flex items-center font-medium">
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {format(billDate, "PPPP", { locale: id })}
+                      </p>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
                     <Wallet className="h-4 w-4"/>
                     Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(grandTotalRounded)}</span>
                 </div>
