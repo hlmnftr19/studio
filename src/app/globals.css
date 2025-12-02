@@ -91,6 +91,9 @@ body {
   .no-print {
     display: block;
   }
+  .printable-area {
+    display: block;
+  }
 }
 
 @media print {
