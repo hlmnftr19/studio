@@ -308,11 +308,6 @@ export default function BillSplitterPro() {
     <SidebarProvider defaultOpen={false}>
       <Sidebar>
         <SidebarContent className="p-2 space-y-4">
-          <PeoplePanel
-            people={billState.people}
-            onAddPerson={handleAddPerson}
-            onRemovePerson={handleRemovePerson}
-          />
           <RestaurantPanel
             restaurants={billState.restaurants}
             activeRestaurantId={billState.activeRestaurantId}
@@ -359,6 +354,8 @@ export default function BillSplitterPro() {
                 onRemoveOrder={handleRemoveOrder}
                 onAssignItem={handleAssignItem}
                 onUpdateOrder={handleUpdateOrder}
+                onAddPerson={handleAddPerson}
+                onRemovePerson={handleRemovePerson}
               />
               <SummaryPanel
                 costs={billState.costs}
