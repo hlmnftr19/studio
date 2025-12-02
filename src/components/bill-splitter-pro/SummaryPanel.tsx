@@ -181,10 +181,14 @@ export function SummaryPanel({
       
       <Card className="printable-area">
         <CardHeader>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-start flex-wrap gap-4">
                 <div>
                     <CardTitle>Rincian Pembayaran</CardTitle>
                     <CardDescription>Rincian total pembayaran untuk setiap orang.</CardDescription>
+                    <p className="text-sm text-muted-foreground mt-2 flex items-center">
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {format(billDate, "PPPP", { locale: id })}
+                    </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Wallet className="h-4 w-4"/>
