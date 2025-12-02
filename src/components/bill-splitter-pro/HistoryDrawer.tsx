@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Utensils, Calendar, Users, Trash, Upload } from 'lucide-react';
+import { Utensils, Calendar, Users, Trash, Upload, History as HistoryIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { formatCurrency } from '@/lib/utils';
@@ -42,21 +42,81 @@ export function HistoryDrawer({ isOpen, onOpenChange, history, onLoadBill, onDel
 
   const calculateGrandTotal = (bill: BillState): number => {
     // This is a simplified calculation. For full accuracy, it should reuse the main logic.
+    const activeRestaurant = restaurants.find(r => r.id === bill.activeRestaurantId);
+    const menu = activeRestaurant ? activeRestaurant.menu : [];
+
     const totalSubtotal = bill.orders.reduce((sum, order) => {
-      const menuItem = restaurants.flatMap(r => r.menu).find(m => m.id === order.menuItemId);
+      const menuItem = menu.find(m => m.id === order.menuItemId);
       if (!menuItem) return sum;
-      return sum + (menuItem.price * order.quantity);
+      if (order.type === 'quantity') {
+        return sum + (menuItem.price * order.quantity);
+      }
+      // split
+      return sum + menuItem.price; // The price is split across users later, but total is full price
     }, 0);
+
     const { tax, discount, service, other, taxCalculation } = bill.costs;
+
     const subtotalAfterDiscount = totalSubtotal - discount;
+    
     let taxBase = subtotalAfterDiscount;
     if (taxCalculation === 'after_service') {
         taxBase += service;
     }
+
     const taxAmount = taxBase * (tax / 100);
-    const grandTotal = totalSubtotal - discount + service + taxAmount + other;
-    const roundedGrandTotal = Math.ceil(grandTotal);
-    return roundedGrandTotal;
+    const grandTotal = subtotalAfterDiscount + service + taxAmount + other;
+
+    const personSubtotals: Record<string, number> = {};
+    bill.people.forEach(p => {
+        personSubtotals[p.id] = 0;
+    });
+
+    bill.orders.forEach(order => {
+        const menuItem = menu.find(m => m.id === order.menuItemId);
+        if (!menuItem) return;
+
+        if (order.type === 'split') {
+            if (order.personIds.length > 0) {
+                const sharePrice = menuItem.price / order.personIds.length;
+                order.personIds.forEach(personId => {
+                    if (personSubtotals[personId] !== undefined) {
+                        personSubtotals[personId] += sharePrice;
+                    }
+                });
+            }
+        } else if (order.type === 'quantity') {
+            const personId = order.personIds[0];
+            if (personSubtotals[personId] !== undefined) {
+                personSubtotals[personId] += menuItem.price * order.quantity;
+            }
+        }
+    });
+
+    const totalFromPersons = Object.values(personSubtotals).reduce((sum, val) => sum + val, 0);
+
+    if (totalFromPersons === 0) return 0;
+    
+    let grandTotalRoundedFromPersons = 0;
+    bill.people.forEach(p => {
+        const subtotal = personSubtotals[p.id] || 0;
+        const proportionalShare = totalSubtotal > 0 ? subtotal / totalSubtotal : 0;
+      
+        const discountShare = discount * proportionalShare;
+        const serviceShare = service * proportionalShare;
+        const otherShare = other * proportionalShare;
+      
+        let personTaxBase = (subtotal - discountShare);
+        if (taxCalculation === 'after_service') {
+          personTaxBase += serviceShare;
+        }
+        const taxShare = personTaxBase * (tax / 100);
+
+        const total = subtotal - discountShare + serviceShare + taxShare + otherShare;
+        grandTotalRoundedFromPersons += Math.ceil(total);
+    });
+
+    return grandTotalRoundedFromPersons;
   }
 
   return (
@@ -72,7 +132,7 @@ export function HistoryDrawer({ isOpen, onOpenChange, history, onLoadBill, onDel
           <ScrollArea className="h-full pr-4">
             {history.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                <History className="w-16 h-16 mb-4 text-gray-400" />
+                <HistoryIcon className="w-16 h-16 mb-4 text-gray-400" />
                 <p className="text-lg font-semibold">Tidak Ada Riwayat</p>
                 <p>Selesaikan tagihan untuk melihatnya di sini.</p>
               </div>

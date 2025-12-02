@@ -50,25 +50,28 @@ export default function BillSplitterPro() {
       const savedState = localStorage.getItem(CURRENT_BILL_STORAGE_KEY);
       if (savedState) {
         const parsedState = JSON.parse(savedState) as BillState;
-        if (parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
+        if (parsedState && typeof parsedState === 'object' && parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
           if (!parsedState.id) parsedState.id = nanoid();
           if (!parsedState.date) parsedState.date = new Date().toISOString();
           if (!parsedState.costs.taxCalculation) parsedState.costs.taxCalculation = 'before_service';
-          if (parsedState.costs.service > 1 && parsedState.costs.service <=100) parsedState.costs.service = 0;
-          if (parsedState.costs.discount > 1 && parsedState.costs.discount <= 100) parsedState.costs.discount = 0;
           
           setBillState(parsedState);
           setVisiblePersonIds(parsedState.people.map((p: Person) => p.id));
         } else {
-            setBillState(prev => ({
+            // If state is malformed, start fresh but try to keep restaurants
+            const restaurants = (parsedState as any)?.restaurants || initialRestaurants;
+            const activeRestaurantId = (parsedState as any)?.activeRestaurantId || restaurants[0]?.id || null;
+            const freshState = {
                 ...initialBillState,
                 id: nanoid(),
-                restaurants: parsedState.restaurants || initialRestaurants,
-                activeRestaurantId: parsedState.activeRestaurantId || initialRestaurants[0]?.id || null
-            }));
-            setVisiblePersonIds(initialBillState.people.map(p => p.id));
+                restaurants,
+                activeRestaurantId
+            };
+            setBillState(freshState);
+            setVisiblePersonIds(freshState.people.map(p => p.id));
         }
       } else {
+        setBillState({ ...initialBillState, id: nanoid() });
         setVisiblePersonIds(initialBillState.people.map(p => p.id));
       }
 
@@ -83,9 +86,10 @@ export default function BillSplitterPro() {
 
     } catch (error) {
       console.error("Failed to load state from localStorage", error);
-      setBillState(initialBillState);
+      const freshState = { ...initialBillState, id: nanoid() };
+      setBillState(freshState);
       setHistory([]);
-      setVisiblePersonIds(initialBillState.people.map(p => p.id));
+      setVisiblePersonIds(freshState.people.map(p => p.id));
     } finally {
       setIsMounted(true);
     }
@@ -94,9 +98,7 @@ export default function BillSplitterPro() {
   useEffect(() => {
     if (isMounted) {
       try {
-        // Save current bill
         localStorage.setItem(CURRENT_BILL_STORAGE_KEY, JSON.stringify(billState));
-        // Save history
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
@@ -138,9 +140,7 @@ export default function BillSplitterPro() {
                         personSubtotals[personId] += sharePrice;
                         
                         let itemEntry = personItems[personId].find(i => i.name === menuItem.name && i.splitCount > 0);
-                        if (itemEntry) {
-                            // This case is tricky. Let's assume one split order per item.
-                        } else {
+                        if (!itemEntry) {
                             personItems[personId].push({ name: menuItem.name, quantity: 1, splitCount: order.personIds.length });
                         }
                     }
@@ -346,12 +346,13 @@ export default function BillSplitterPro() {
     }
     
     // Add current bill to history
-    setHistory(prevHistory => [billState, ...prevHistory]);
+    setHistory(prevHistory => [{...billState, id: nanoid()}, ...prevHistory]);
 
     // Reset current bill state
     const newBill = {
       ...initialBillState,
       id: nanoid(), // new unique ID for the new bill
+      people: [{ id: 'person-1', name: 'Anda' }], // Reset people
       restaurants: billState.restaurants, // Keep restaurants
       activeRestaurantId: billState.activeRestaurantId,
     };
