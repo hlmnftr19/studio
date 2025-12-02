@@ -42,6 +42,7 @@ export function SummaryPanel({
 }: SummaryPanelProps) {
     const { toast } = useToast();
     const billDate = new Date(fullBillState.date);
+    const activeSummaryData = summaryData.filter(entry => entry.subtotal > 0);
 
     const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof Costs) => {
         const value = e.target.value;
@@ -69,7 +70,7 @@ export function SummaryPanel({
         let csvContent = "data:text/csv;charset=utf-8,";
         csvContent += "Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
 
-        summaryData.forEach(entry => {
+        activeSummaryData.forEach(entry => {
             const row = [
                 entry.personName, 
                 entry.subtotal.toFixed(2), 
@@ -109,7 +110,7 @@ export function SummaryPanel({
       <CardHeader>
         <div className="flex justify-between items-start">
             <div>
-                <CardTitle>3. Ringkasan & Biaya</CardTitle>
+                <CardTitle>Ringkasan & Biaya</CardTitle>
                 <CardDescription>Sesuaikan biaya akhir dan lihat rinciannya.</CardDescription>
             </div>
             <Popover>
@@ -192,17 +193,19 @@ export function SummaryPanel({
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right text-red-600">Diskon</TableHead>
                 <TableHead className="text-right text-green-600">Layanan</TableHead>
+                <TableHead className="text-right">Pajak</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right font-bold">Dibulatkan</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {summaryData.map(entry => (
+              {activeSummaryData.map(entry => (
                 <TableRow key={entry.personId}>
                   <TableCell className="font-medium">{entry.personName}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{formatCurrency(entry.subtotal)}</TableCell>
                   <TableCell className="text-right text-red-600">-{formatCurrency(entry.discountShare)}</TableCell>
                   <TableCell className="text-right text-green-600">+{formatCurrency(entry.serviceShare)}</TableCell>
+                  <TableCell className="text-right">+{formatCurrency(entry.taxShare)}</TableCell>
                   <TableCell className="text-right">{formatCurrency(entry.total)}</TableCell>
                   <TableCell className="text-right font-bold text-primary-foreground/90">{formatCurrency(entry.rounded)}</TableCell>
                 </TableRow>
