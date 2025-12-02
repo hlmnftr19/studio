@@ -234,7 +234,7 @@ export function SummaryPanel({
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
                     <Wallet className="h-4 w-4"/>
-                    Total Tagihan: <span className="font-bold text-lg text-primary-foreground/90">{formatCurrency(grandTotalRounded)}</span>
+                    Total Tagihan: <span className="font-bold text-lg text-primary">{formatCurrency(grandTotalRounded)}</span>
                 </div>
             </div>
         </CardHeader>
@@ -270,7 +270,7 @@ export function SummaryPanel({
                   <TableCell className="text-right text-green-600 align-top">+{formatCurrency(entry.serviceShare)}</TableCell>
                   <TableCell className="text-right align-top">+{formatCurrency(entry.taxShare)}</TableCell>
                   <TableCell className="text-right align-top">{formatCurrency(entry.total)}</TableCell>
-                  <TableCell className="text-right font-bold text-primary-foreground/90 align-top">{formatCurrency(entry.rounded)}</TableCell>
+                  <TableCell className="text-right font-bold text-primary align-top">{formatCurrency(entry.rounded)}</TableCell>
                 </TableRow>
               )) : (
                 <TableRow>
@@ -284,10 +284,10 @@ export function SummaryPanel({
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-2 no-print pt-6">
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2"/>Ekspor CSV</Button>
-              <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2"/>Cetak</Button>
-              <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2"/>Bagikan</Button>
-              <Button onClick={onFinalizeAndSave} variant="default" className="bg-green-600 hover:bg-green-700"><Save className="mr-2"/>Selesaikan & Simpan</Button>
+              <Button onClick={handleExportCSV} variant="secondary"><FileDown className="mr-2 h-4 w-4"/>Ekspor CSV</Button>
+              <Button onClick={handlePrint} variant="secondary"><Printer className="mr-2 h-4 w-4"/>Cetak</Button>
+              <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2 h-4 w-4"/>Bagikan</Button>
+              <Button onClick={onFinalizeAndSave} className="bg-green-600 hover:bg-green-700 text-white"><Save className="mr-2 h-4 w-4"/>Selesaikan & Simpan</Button>
             </div>
         </CardFooter>
       </Card>
