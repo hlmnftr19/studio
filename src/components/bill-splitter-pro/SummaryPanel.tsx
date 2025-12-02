@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -46,8 +47,17 @@ export function SummaryPanel({
 
     const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof Costs) => {
         const value = e.target.value;
+        // Allow empty input for clearing, otherwise parse as float
         onCostsChange({ [key]: value === '' ? 0 : parseFloat(value) });
     };
+    
+    const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>, key: keyof Costs) => {
+        const value = e.target.value;
+        if (value) {
+            onCostsChange({ [key]: parseFloat(value) });
+        }
+    };
+
 
     const handleTaxCalcChange = (value: 'before_service' | 'after_service') => {
         onCostsChange({ taxCalculation: value });
@@ -142,20 +152,20 @@ export function SummaryPanel({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div className="space-y-2">
                   <Label htmlFor="tax">Pajak (%)</Label>
-                  <Input id="tax" type="number" value={costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} placeholder="cth., 8" />
+                  <Input id="tax" type="number" value={costs.tax === 0 ? '' : costs.tax} onChange={(e) => handleNumberChange(e, 'tax')} onBlur={(e) => handleInputBlur(e, 'tax')} placeholder="cth., 8" />
                   <p className="text-xs text-muted-foreground">Jumlah Pajak: {formatCurrency(taxAmount)}</p>
               </div>
               <div className="space-y-2">
                   <Label htmlFor="service">Layanan/Pengiriman (Rupiah)</Label>
-                  <Input id="service" type="number" value={costs.service} onChange={(e) => handleNumberChange(e, 'service')} placeholder="cth., 20000" />
+                  <Input id="service" type="number" value={costs.service === 0 ? '' : costs.service} onChange={(e) => handleNumberChange(e, 'service')} onBlur={(e) => handleInputBlur(e, 'service')} placeholder="cth., 20000" />
               </div>
               <div className="space-y-2">
                   <Label htmlFor="discount">Diskon (Rupiah)</Label>
-                  <Input id="discount" type="number" value={costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} placeholder="cth., 5000" />
+                  <Input id="discount" type="number" value={costs.discount === 0 ? '' : costs.discount} onChange={(e) => handleNumberChange(e, 'discount')} onBlur={(e) => handleInputBlur(e, 'discount')} placeholder="cth., 5000" />
               </div>
               <div className="space-y-2">
                   <Label htmlFor="other">Biaya Lainnya (Rupiah)</Label>
-                  <Input id="other" type="number" value={costs.other} onChange={(e) => handleNumberChange(e, 'other')} placeholder="cth., 2500" />
+                  <Input id="other" type="number" value={costs.other === 0 ? '' : costs.other} onChange={(e) => handleNumberChange(e, 'other')} onBlur={(e) => handleInputBlur(e, 'other')} placeholder="cth., 2500" />
               </div>
           </div>
 
@@ -242,3 +252,5 @@ export function SummaryPanel({
     </div>
   );
 }
+
+    
