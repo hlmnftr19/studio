@@ -90,12 +90,20 @@ export function SummaryPanel({
         csvContent += "\r\n"; // Add a blank line for separation
     
         // Add table headers
-        csvContent += "Nama Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
+        csvContent += "Nama Orang,Items,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
     
         // Add data rows
         activeSummaryData.forEach(entry => {
+            const itemsString = entry.items.map(item => {
+                let text = item.name;
+                if (item.quantity > 1) text += ` (x${item.quantity})`;
+                if (item.splitCount > 1) text += ` (dibagi ${item.splitCount})`;
+                return text;
+            }).join('; ');
+
             const row = [
-                `"${entry.personName}"`, 
+                `"${entry.personName}"`,
+                `"${itemsString}"`,
                 entry.subtotal, 
                 entry.discountShare, 
                 entry.serviceShare,
@@ -108,9 +116,13 @@ export function SummaryPanel({
         });
         
         // Add footer/total row
+        const totalSubtotal = summaryData.reduce((acc, p) => acc + p.subtotal, 0);
+        const totalItems = activeSummaryData.flatMap(p => p.items).map(i => i.name).join('; ');
+
         const totalRow = [
-            "GRAND TOTAL", 
-            summaryData.reduce((acc, p) => acc + p.subtotal, 0),
+            "GRAND TOTAL",
+            `"${totalItems}"`,
+            totalSubtotal,
             summaryData.reduce((acc, p) => acc + p.discountShare, 0),
             summaryData.reduce((acc, p) => acc + p.serviceShare, 0),
             summaryData.reduce((acc, p) => acc + p.taxShare, 0),
@@ -131,7 +143,7 @@ export function SummaryPanel({
   
   return (
     <div className="space-y-6">
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <div className="flex justify-between items-start">
               <div>
@@ -203,7 +215,7 @@ export function SummaryPanel({
         </CardContent>
       </Card>
       
-      <Card className="printable-area">
+      <Card>
         <CardHeader>
             <div className="flex justify-between items-start flex-wrap gap-4">
                 <div>
@@ -282,3 +294,5 @@ export function SummaryPanel({
     </div>
   );
 }
+
+    
