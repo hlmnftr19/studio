@@ -42,21 +42,34 @@ export default function BillSplitterPro() {
       const savedState = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (savedState) {
         const parsedState = JSON.parse(savedState);
+        // Basic validation to check if the loaded state is reasonable
         if (parsedState.people && parsedState.restaurants && parsedState.orders && parsedState.costs) {
           // Ensure new fields have default values if loading old state
           if (!parsedState.date) parsedState.date = new Date().toISOString();
           if (!parsedState.costs.taxCalculation) parsedState.costs.taxCalculation = 'before_service';
            // Migration: If service/discount are percentages, convert to 0 for nominal.
-          if (parsedState.costs.service > 1) parsedState.costs.service = 0;
-          if (parsedState.costs.discount > 1) parsedState.costs.discount = 0;
+          if (parsedState.costs.service > 1 && parsedState.costs.service <=100) parsedState.costs.service = 0;
+          if (parsedState.costs.discount > 1 && parsedState.costs.discount <= 100) parsedState.costs.discount = 0;
+          
           setBillState(parsedState);
+          // Initialize visible people with everyone from the saved state
           setVisiblePersonIds(parsedState.people.map((p: Person) => p.id));
+        } else {
+            // If state is malformed, start fresh but keep what we can
+            setBillState(prev => ({
+                ...initialBillState,
+                restaurants: parsedState.restaurants || initialRestaurants,
+                activeRestaurantId: parsedState.activeRestaurantId || initialRestaurants[0]?.id || null
+            }));
+            setVisiblePersonIds(initialBillState.people.map(p => p.id));
         }
       } else {
         setVisiblePersonIds(initialBillState.people.map(p => p.id));
       }
     } catch (error) {
       console.error("Failed to load state from localStorage", error);
+      // In case of error, start with a clean slate
+      setBillState(initialBillState);
       setVisiblePersonIds(initialBillState.people.map(p => p.id));
     } finally {
       setIsMounted(true);
@@ -69,9 +82,14 @@ export default function BillSplitterPro() {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(billState));
       } catch (error) {
         console.error("Failed to save state to localStorage", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Menyimpan Status",
+            description: "Tidak dapat menyimpan perubahan Anda ke penyimpanan lokal."
+        })
       }
     }
-  }, [billState, isMounted]);
+  }, [billState, isMounted, toast]);
 
   const activeMenu = useMemo(() => {
     const activeRestaurant = billState.restaurants.find(r => r.id === billState.activeRestaurantId);
@@ -332,8 +350,8 @@ export default function BillSplitterPro() {
 
   if (!isMounted) {
     return (
-        <div className="p-4">
-            <p>Memuat...</p>
+        <div className="flex items-center justify-center h-full">
+            <p className="text-muted-foreground">Memuat status tagihan...</p>
         </div>
     );
   }
