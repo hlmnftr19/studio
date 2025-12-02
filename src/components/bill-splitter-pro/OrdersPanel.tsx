@@ -176,7 +176,7 @@ export function OrdersPanel({
                     {menu.map(item => (
                       <Button 
                         key={item.id} 
-                        variant="outline"
+                        variant="default"
                         className="rounded-full"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
