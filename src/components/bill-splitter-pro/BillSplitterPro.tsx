@@ -10,7 +10,7 @@ import { RestaurantPanel } from './RestaurantPanel';
 import { HistoryDrawer } from './HistoryDrawer';
 import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
-import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
+import { Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
 import { PanelLeft, Users, History as HistoryIcon, LogIn, User as UserIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -448,7 +448,7 @@ export default function BillSplitterPro() {
   }
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <>
       <HistoryDrawer 
         isOpen={isHistoryOpen} 
         onOpenChange={setIsHistoryOpen}
@@ -610,6 +610,6 @@ export default function BillSplitterPro() {
             </div>
         </main>
       </SidebarInset>
-    </SidebarProvider>
+    </>
   );
 }
