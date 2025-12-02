@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { produce } from 'immer';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
-import { PanelLeft, Users, History } from 'lucide-react';
+import { PanelLeft, Users, History as HistoryIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -448,7 +448,7 @@ export default function BillSplitterPro() {
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="flex items-center justify-between gap-4 p-4 border-b">
+        <header className="flex items-center justify-between gap-4 p-4 border-b no-print">
             <div className="flex items-center gap-4">
               <SidebarTrigger asChild>
                   <Button variant="ghost" size="icon">
@@ -458,13 +458,13 @@ export default function BillSplitterPro() {
               <h1 className="text-xl font-bold">BagiRata Pro</h1>
             </div>
             <Button variant="outline" size="icon" onClick={() => setIsHistoryOpen(true)}>
-              <History className="h-4 w-4" />
+              <HistoryIcon className="h-4 w-4" />
               <span className="sr-only">Buka Riwayat</span>
             </Button>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
-              <div className="space-y-4">
+              <div className="space-y-4 no-print">
                 <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
@@ -523,15 +523,17 @@ export default function BillSplitterPro() {
 
                 </div>
               </div>
-              <OrdersPanel
-                people={visiblePeople}
-                menu={activeMenu}
-                orders={billState.orders}
-                onRemoveOrder={handleRemoveOrder}
-                onAssignItem={handleAssignItem}
-                onUpdateOrder={handleUpdateOrder}
-                onRemovePerson={handleRemovePerson}
-              />
+              <div className="no-print">
+                <OrdersPanel
+                    people={visiblePeople}
+                    menu={activeMenu}
+                    orders={billState.orders}
+                    onRemoveOrder={handleRemoveOrder}
+                    onAssignItem={handleAssignItem}
+                    onUpdateOrder={handleUpdateOrder}
+                    onRemovePerson={handleRemovePerson}
+                />
+              </div>
               <SummaryPanel
                 costs={billState.costs}
                 summaryData={calculatedTotals.summary}
