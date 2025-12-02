@@ -48,11 +48,7 @@ export function HistoryDrawer({ isOpen, onOpenChange, history, onLoadBill, onDel
     const totalSubtotal = bill.orders.reduce((sum, order) => {
       const menuItem = menu.find(m => m.id === order.menuItemId);
       if (!menuItem) return sum;
-      if (order.type === 'quantity') {
-        return sum + (menuItem.price * order.quantity);
-      }
-      // split
-      return sum + menuItem.price; // The price is split across users later, but total is full price
+      return sum + (menuItem.price * order.quantity);
     }, 0);
 
     const { tax, discount, service, other, taxCalculation } = bill.costs;
@@ -76,20 +72,8 @@ export function HistoryDrawer({ isOpen, onOpenChange, history, onLoadBill, onDel
         const menuItem = menu.find(m => m.id === order.menuItemId);
         if (!menuItem) return;
 
-        if (order.type === 'split') {
-            if (order.personIds.length > 0) {
-                const sharePrice = menuItem.price / order.personIds.length;
-                order.personIds.forEach(personId => {
-                    if (personSubtotals[personId] !== undefined) {
-                        personSubtotals[personId] += sharePrice;
-                    }
-                });
-            }
-        } else if (order.type === 'quantity') {
-            const personId = order.personIds[0];
-            if (personSubtotals[personId] !== undefined) {
-                personSubtotals[personId] += menuItem.price * order.quantity;
-            }
+        if (personSubtotals[order.personId] !== undefined) {
+            personSubtotals[order.personId] += menuItem.price * order.quantity;
         }
     });
 

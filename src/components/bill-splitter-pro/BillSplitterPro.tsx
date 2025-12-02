@@ -162,31 +162,14 @@ export default function BillSplitterPro() {
         const menuItem = activeMenu.find(m => m.id === order.menuItemId);
         if (!menuItem) return;
 
-        if (order.type === 'split') {
-            if (order.personIds.length > 0) {
-                const sharePrice = menuItem.price / order.personIds.length;
-                order.personIds.forEach(personId => {
-                    if (personSubtotals[personId] !== undefined) {
-                        personSubtotals[personId] += sharePrice;
-                        
-                        let itemEntry = personItems[personId].find(i => i.name === menuItem.name && i.splitCount > 0);
-                        if (!itemEntry) {
-                            personItems[personId].push({ name: menuItem.name, quantity: 1, splitCount: order.personIds.length });
-                        }
-                    }
-                });
-            }
-        } else if (order.type === 'quantity') {
-            const personId = order.personIds[0];
-            if (personSubtotals[personId] !== undefined) {
-                personSubtotals[personId] += menuItem.price * order.quantity;
+        if (personSubtotals[order.personId] !== undefined) {
+            personSubtotals[order.personId] += menuItem.price * order.quantity;
 
-                let itemEntry = personItems[personId].find(i => i.name === menuItem.name && i.splitCount === 0);
-                if (itemEntry) {
-                    itemEntry.quantity += order.quantity;
-                } else {
-                    personItems[personId].push({ name: menuItem.name, quantity: order.quantity, splitCount: 0 });
-                }
+            let itemEntry = personItems[order.personId].find(i => i.name === menuItem.name && i.splitCount === 0);
+            if (itemEntry) {
+                itemEntry.quantity += order.quantity;
+            } else {
+                personItems[order.personId].push({ name: menuItem.name, quantity: order.quantity, splitCount: 0 });
             }
         }
     });
@@ -284,10 +267,8 @@ export default function BillSplitterPro() {
     }
     handleStateChange(draft => {
       draft.people = draft.people.filter(p => p.id !== id);
-      draft.orders.forEach(order => {
-        order.personIds = order.personIds.filter(personId => personId !== id);
-      });
-      draft.orders = draft.orders.filter(order => order.personIds.length > 0);
+      // Also remove their orders
+      draft.orders = draft.orders.filter(order => order.personId !== id);
     });
     setVisiblePersonIds(prev => prev.filter(pid => pid !== id));
   };
@@ -323,19 +304,12 @@ export default function BillSplitterPro() {
   
   const handleAssignItem = (menuItemId: string, personId: string) => {
     handleStateChange(draft => {
-      const existingOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.personIds.length === 1 && o.personIds[0] === personId && o.type === 'quantity');
+      const existingOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.personId === personId);
 
       if (existingOrder) {
         existingOrder.quantity += 1;
       } else {
-        const existingSplitOrder = draft.orders.find(o => o.menuItemId === menuItemId && o.type === 'split');
-        if (existingSplitOrder) {
-          if (!existingSplitOrder.personIds.includes(personId)) {
-            existingSplitOrder.personIds.push(personId);
-          }
-        } else {
-          draft.orders.push({ id: `order-${Date.now()}`, menuItemId, personIds: [personId], type: 'split', quantity: 1 });
-        }
+        draft.orders.push({ id: nanoid(), menuItemId, personId, quantity: 1 });
       }
     });
   };
@@ -525,89 +499,89 @@ export default function BillSplitterPro() {
             </div>
         </header>
         <main className="p-4 md:p-6 lg:p-8">
-            <div className="grid grid-cols-1 gap-6 items-start">
-              <div className="bg-card border rounded-lg p-4 space-y-4 no-print">
-                <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Pilih restoran" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {billState.restaurants.map(restaurant => (
-                            <SelectItem key={restaurant.id} value={restaurant.id}>
-                                {restaurant.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+          <div className="grid grid-cols-1 gap-6 items-start">
+            <div className="bg-card border rounded-lg p-4 space-y-4 no-print">
+              <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Pilih restoran" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {billState.restaurants.map(restaurant => (
+                          <SelectItem key={restaurant.id} value={restaurant.id}>
+                              {restaurant.name}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
 
-                  <Popover open={isPeopleSelectorOpen} onOpenChange={setPeopleSelectorOpen}>
-                    <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-full justify-start">
-                            <Users className="mr-2 h-4 w-4" />
-                            Tampilkan Orang
-                            {visiblePersonIds.length !== billState.people.length && (
-                                <>
-                                    <span className="mx-2">|</span>
-                                    <Badge variant="secondary" className="mr-1">
-                                        {visiblePersonIds.length} dari {billState.people.length} dipilih
-                                    </Badge>
-                                </>
-                            )}
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0">
-                        <Command>
-                            <CommandInput placeholder="Cari orang..." />
-                            <CommandList>
-                                <CommandEmpty>Tidak ada orang ditemukan.</CommandEmpty>
-                                <CommandGroup>
-                                    {billState.people.map((person) => (
-                                        <CommandItem
-                                            key={person.id}
-                                            onSelect={() => handleTogglePersonVisibility(person.id)}
-                                            className="cursor-pointer"
-                                        >
-                                            <Checkbox
-                                                checked={visiblePersonIds.includes(person.id)}
-                                                className="mr-2"
-                                                aria-label={`Pilih ${person.name}`}
-                                            />
-                                            <span>{person.name}</span>
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                  </Popover>
+                <Popover open={isPeopleSelectorOpen} onOpenChange={setPeopleSelectorOpen}>
+                  <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start">
+                          <Users className="mr-2 h-4 w-4" />
+                          Tampilkan Orang
+                          {visiblePersonIds.length !== billState.people.length && (
+                              <>
+                                  <span className="mx-2">|</span>
+                                  <Badge variant="secondary" className="mr-1">
+                                      {visiblePersonIds.length} dari {billState.people.length} dipilih
+                                  </Badge>
+                              </>
+                          )}
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0">
+                      <Command>
+                          <CommandInput placeholder="Cari orang..." />
+                          <CommandList>
+                              <CommandEmpty>Tidak ada orang ditemukan.</CommandEmpty>
+                              <CommandGroup>
+                                  {billState.people.map((person) => (
+                                      <CommandItem
+                                          key={person.id}
+                                          onSelect={() => handleTogglePersonVisibility(person.id)}
+                                          className="cursor-pointer"
+                                      >
+                                          <Checkbox
+                                              checked={visiblePersonIds.includes(person.id)}
+                                              className="mr-2"
+                                              aria-label={`Pilih ${person.name}`}
+                                          />
+                                          <span>{person.name}</span>
+                                      </CommandItem>
+                                  ))}
+                              </CommandGroup>
+                          </CommandList>
+                      </Command>
+                  </PopoverContent>
+                </Popover>
 
-                </div>
               </div>
-              <div className="bg-card border rounded-lg no-print">
-                <OrdersPanel
-                    people={visiblePeople}
-                    menu={activeMenu}
-                    orders={billState.orders}
-                    onRemoveOrder={handleRemoveOrder}
-                    onAssignItem={handleAssignItem}
-                    onUpdateOrder={handleUpdateOrder}
-                    onRemovePerson={handleRemovePerson}
-                />
-              </div>
-              <SummaryPanel
-                costs={billState.costs}
-                summaryData={calculatedTotals.summary}
-                grandTotal={calculatedTotals.grandTotal}
-                taxAmount={calculatedTotals.taxAmount}
-                grandTotalRounded={calculatedTotals.grandTotalRounded}
-                onCostsChange={handleCostsChange}
-                onFinalizeAndSave={handleFinalizeAndSave}
-                fullBillState={billState}
-                onDateChange={handleDateChange}
+            </div>
+            <div className="bg-card border rounded-lg no-print">
+              <OrdersPanel
+                  people={visiblePeople}
+                  menu={activeMenu}
+                  orders={billState.orders}
+                  onRemoveOrder={handleRemoveOrder}
+                  onAssignItem={handleAssignItem}
+                  onUpdateOrder={handleUpdateOrder}
+                  onRemovePerson={handleRemovePerson}
               />
             </div>
+            <SummaryPanel
+              costs={billState.costs}
+              summaryData={calculatedTotals.summary}
+              grandTotal={calculatedTotals.grandTotal}
+              taxAmount={calculatedTotals.taxAmount}
+              grandTotalRounded={calculatedTotals.grandTotalRounded}
+              onCostsChange={handleCostsChange}
+              onFinalizeAndSave={handleFinalizeAndSave}
+              fullBillState={billState}
+              onDateChange={handleDateChange}
+            />
+          </div>
         </main>
       </SidebarInset>
     </>

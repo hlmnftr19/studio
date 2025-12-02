@@ -55,19 +55,9 @@ export function OrdersPanel({
     orders.forEach(order => {
       const menuItem = menu.find(m => m.id === order.menuItemId);
       if (menuItem) {
-        if (order.type === 'quantity') {
-          const personId = order.personIds[0];
-          if (summary[personId]) {
-            summary[personId].totalItems += order.quantity;
-            summary[personId].subtotal += menuItem.price * order.quantity;
-          }
-        } else { // split
-          order.personIds.forEach(personId => {
-            if (summary[personId]) {
-              summary[personId].totalItems += 1;
-              summary[personId].subtotal += menuItem.price / order.personIds.length;
-            }
-          });
+        if (summary[order.personId]) {
+          summary[order.personId].totalItems += order.quantity;
+          summary[order.personId].subtotal += menuItem.price * order.quantity;
         }
       }
     });
@@ -99,7 +89,7 @@ export function OrdersPanel({
     <Accordion type="multiple" className="w-full space-y-4" defaultValue={people.map(p => p.id)}>
       {people.map(person => {
         const summary = personOrdersSummary[person.id];
-        const personSpecificOrders = orders.filter(o => o.personIds.includes(person.id));
+        const personSpecificOrders = orders.filter(o => o.personId === person.id);
 
         return (
           <AccordionItem value={person.id} key={person.id} className="border rounded-lg bg-card">
@@ -163,50 +153,22 @@ export function OrdersPanel({
                         const menuItem = menu.find(m => m.id === order.menuItemId);
                         if (!menuItem) return null;
 
-                        if (order.type === 'quantity') {
-                          return (
-                            <div key={order.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-md bg-secondary/50 gap-3">
-                              <div className="flex-grow">
-                                <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {formatCurrency(menuItem.price * order.quantity)}
-                                  <span className="text-xs"> ({formatCurrency(menuItem.price)} each)</span>
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2 self-end sm:self-center">
-                                <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, personIds: [person.id] })} size="sm">
-                                  <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
-                                  <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
-                                </ToggleGroup>
-                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, -1)}><Minus className="h-4 w-4"/></Button>
-                                <span className="font-bold w-5 text-center text-base">{order.quantity}</span>
-                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, 1)}><Plus className="h-4 w-4"/></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
-                                  <X className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          )
-                        }
-
-                        // Order type is 'split'
                         return (
                           <div key={order.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-md bg-secondary/50 gap-3">
                             <div className="flex-grow">
                               <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
                               <p className="text-sm text-muted-foreground">
-                                {formatCurrency(menuItem.price / order.personIds.length)}
-                                {order.personIds.length > 1 && ` (dibagi ${order.personIds.length})`}
+                                {formatCurrency(menuItem.price * order.quantity)}
+                                {order.quantity > 1 && <span className="text-xs"> ({formatCurrency(menuItem.price)} each)</span>}
                               </p>
                             </div>
                             <div className="flex items-center gap-2 self-end sm:self-center">
-                                <ToggleGroup type="single" value={order.type} onValueChange={(type) => onUpdateOrder(order.id, { type: type as any, quantity: 1, personIds: [person.id] })} size="sm">
-                                  <ToggleGroupItem value="quantity" aria-label="Quantity"><User className="h-4 w-4"/></ToggleGroupItem>
-                                  <ToggleGroupItem value="split" aria-label="Split"><Users className="h-4 w-4"/></ToggleGroupItem>
-                                </ToggleGroup>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
-                                  <X className="h-4 w-4" />
-                                </Button>
+                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, -1)}><Minus className="h-4 w-4"/></Button>
+                              <span className="font-bold w-5 text-center text-base">{order.quantity}</span>
+                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleQuantityChange(order, 1)}><Plus className="h-4 w-4"/></Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemoveOrder(order.id)} aria-label={`Hapus ${menuItem.name}`}>
+                                <X className="h-4 w-4" />
+                              </Button>
                             </div>
                           </div>
                         )

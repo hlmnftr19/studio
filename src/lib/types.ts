@@ -9,14 +9,11 @@ export interface MenuItem {
   price: number;
 }
 
-export type OrderType = 'split' | 'quantity';
-
-// Represents one instance of an item being ordered, shared by multiple people.
+// Represents one instance of an item being ordered for a single person.
 export interface OrderItem {
   id: string; // unique ID for this specific order instance
   menuItemId: string;
-  personIds: string[];
-  type: OrderType;
+  personId: string;
   quantity: number;
 }
 
