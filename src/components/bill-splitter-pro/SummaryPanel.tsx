@@ -68,7 +68,7 @@ export function SummaryPanel({
 
     const handleExportCSV = () => {
         let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += "Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
+        csvContent += "Nama Orang,Subtotal,Diskon,Layanan,Pajak,Lainnya,Total,Total Dibulatkan\r\n";
 
         activeSummaryData.forEach(entry => {
             const row = [
@@ -185,7 +185,7 @@ export function SummaryPanel({
                 <div>
                     <CardTitle>Rincian Pembayaran</CardTitle>
                     <CardDescription>Rincian total pembayaran untuk setiap orang.</CardDescription>
-                    <p className="text-sm text-muted-foreground mt-2 flex items-center">
+                    <p className="text-sm text-foreground/80 mt-2 flex items-center font-medium">
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {format(billDate, "PPPP", { locale: id })}
                     </p>
@@ -200,7 +200,7 @@ export function SummaryPanel({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Orang</TableHead>
+                <TableHead>Nama Orang</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right text-red-600">Diskon</TableHead>
                 <TableHead className="text-right text-green-600">Layanan</TableHead>
