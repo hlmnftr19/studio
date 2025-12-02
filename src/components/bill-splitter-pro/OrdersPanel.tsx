@@ -102,16 +102,11 @@ export function OrdersPanel({
                     </Avatar>
                     <div className="flex-grow text-left">
                         <p className="font-semibold text-card-foreground text-base md:text-lg">{person.name}</p>
-                        {summary.totalItems > 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                {summary.totalItems} item &middot; {formatCurrency(summary.subtotal)}
-                            </p>
-                        )}
                     </div>
                 </div>
-                <div className="flex items-center gap-2 pl-4 ml-auto">
+                 <div className="flex items-center gap-2 pl-4 ml-auto">
                     {summary.totalItems > 0 && (
-                        <Badge variant="secondary">{summary.totalItems}</Badge>
+                        <Badge variant="secondary">{summary.totalItems} item</Badge>
                     )}
                     <Button
                         variant="ghost"
@@ -143,7 +138,6 @@ export function OrdersPanel({
                               <p className="font-medium text-secondary-foreground">{menuItem.name}</p>
                               <p className="text-sm text-muted-foreground">
                                 {formatCurrency(menuItem.price)}
-                                {order.quantity > 1 && <span className="text-xs"> &times; {order.quantity} = {formatCurrency(menuItem.price * order.quantity)}</span>}
                               </p>
                             </div>
                             <div className="flex items-center gap-2 self-end sm:self-center">
@@ -158,11 +152,6 @@ export function OrdersPanel({
                         )
                       })}
                     </div>
-                    <Separator className="my-4" />
-                    <div className="flex justify-end items-center gap-4 text-right">
-                        <span className="text-sm font-medium text-muted-foreground">Subtotal</span>
-                        <span className="font-bold text-lg text-foreground">{formatCurrency(summary.subtotal)}</span>
-                    </div>
                   </div>
                 ) : (
                   <div className="text-center text-muted-foreground py-6">
@@ -173,20 +162,26 @@ export function OrdersPanel({
                 )}
                 
                 <Separator className="my-4" />
+
+                {summary.subtotal > 0 && (
+                  <div className="flex justify-end items-center gap-4 text-right pr-2">
+                      <span className="text-sm font-medium text-muted-foreground">Subtotal</span>
+                      <span className="font-bold text-lg text-foreground">{formatCurrency(summary.subtotal)}</span>
+                  </div>
+                )}
                 
                 <div className="pt-2">
                   <h4 className="font-semibold mb-3 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {menu.map(item => (
                       <Button 
                         key={item.id} 
                         variant="outline"
-                        size="sm"
-                        className="h-auto w-full flex-col items-start justify-start p-2 text-left"
+                        className="flex-grow"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
-                        <span className="font-semibold text-secondary-foreground">{item.name}</span>
-                        <span className="text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
+                        <span className="mr-2">{item.name}</span>
+                        <Badge variant="secondary">{formatCurrency(item.price)}</Badge>
                       </Button>
                     ))}
                   </div>
@@ -200,5 +195,3 @@ export function OrdersPanel({
     </Accordion>
   );
 }
-
-    
