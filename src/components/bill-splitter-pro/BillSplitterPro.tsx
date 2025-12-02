@@ -24,6 +24,7 @@ import { useUser, useAuth } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 
 const CURRENT_BILL_STORAGE_KEY = 'billSplitterProState';
@@ -492,9 +493,18 @@ export default function BillSplitterPro() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Button variant="outline" onClick={handleLogin} disabled={loading}>
-                  {loading ? 'Memuat...' : <><LogIn className="mr-2 h-4 w-4" /> Masuk</>}
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button onClick={handleLogin} disabled={loading}>
+                        {loading ? 'Memuat...' : <><LogIn className="mr-2 h-4 w-4" /> Masuk</>}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Masuk untuk menyimpan riwayat Anda di cloud.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
         </header>
@@ -587,3 +597,5 @@ export default function BillSplitterPro() {
     </>
   );
 }
+
+    
