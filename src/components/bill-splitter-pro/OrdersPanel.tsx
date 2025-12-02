@@ -121,6 +121,24 @@ export function OrdersPanel({
             </AccordionTrigger>
             <AccordionContent className="p-4 pt-0">
               <div className="space-y-4">
+                <div>
+                  <h4 className="font-semibold mb-2 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
+                   <div className="flex flex-wrap gap-2">
+                    {menu.map(item => (
+                       <Button 
+                         key={item.id} 
+                         variant="default"
+                         size="sm"
+                         className="h-auto rounded-full px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white"
+                         onClick={() => onAssignItem(item.id, person.id)}
+                       >
+                         <PlusCircle className="h-4 w-4 mr-1.5"/>
+                         {item.name}
+                       </Button>
+                    ))}
+                  </div>
+                </div>
+
                 {personSpecificOrders.length > 0 && (
                   <div>
                     <h4 className="font-semibold mb-2 text-sm">Pesanan:</h4>
@@ -181,23 +199,6 @@ export function OrdersPanel({
                   </div>
                 )}
                 
-                <div>
-                  <h4 className="font-semibold mb-2 text-sm">{personSpecificOrders.length > 0 ? "Tambahkan item lain:" : "Pilih item menu:"}</h4>
-                   <div className="flex flex-wrap gap-2">
-                    {menu.map(item => (
-                       <Button 
-                         key={item.id} 
-                         variant="outline"
-                         size="sm"
-                         className="h-auto rounded-full px-3 py-1"
-                         onClick={() => onAssignItem(item.id, person.id)}
-                       >
-                         {item.name}
-                       </Button>
-                    ))}
-                  </div>
-                </div>
-
               </div>
             </AccordionContent>
           </AccordionItem>
