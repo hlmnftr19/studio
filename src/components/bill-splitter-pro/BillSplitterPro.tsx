@@ -526,7 +526,7 @@ export default function BillSplitterPro() {
         </header>
         <main className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-6 items-start">
-              <div className="printable-area bg-card border rounded-lg p-4 space-y-4 no-print">
+              <div className="bg-card border rounded-lg p-4 space-y-4 no-print">
                 <h2 className="text-2xl font-bold tracking-tight">Pembagian Pesanan</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Select value={billState.activeRestaurantId || ''} onValueChange={handleSelectRestaurant}>
@@ -585,7 +585,7 @@ export default function BillSplitterPro() {
 
                 </div>
               </div>
-              <div className="printable-area bg-card border rounded-lg no-print">
+              <div className="bg-card border rounded-lg no-print">
                 <OrdersPanel
                     people={visiblePeople}
                     menu={activeMenu}
@@ -613,5 +613,3 @@ export default function BillSplitterPro() {
     </SidebarProvider>
   );
 }
-
-    
