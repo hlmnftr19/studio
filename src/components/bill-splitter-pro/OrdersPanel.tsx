@@ -180,8 +180,7 @@ export function OrdersPanel({
                         className="flex-grow"
                         onClick={() => onAssignItem(item.id, person.id)}
                       >
-                        <span className="mr-2">{item.name}</span>
-                        <Badge variant="secondary">{formatCurrency(item.price)}</Badge>
+                        <span>{item.name}</span>
                       </Button>
                     ))}
                   </div>
