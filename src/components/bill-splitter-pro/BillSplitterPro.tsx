@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -152,7 +153,7 @@ export default function BillSplitterPro() {
 
   const calculatedTotals = useMemo(() => {
     const personSubtotals: Record<string, number> = {};
-    const personItems: Record<string, { name: string; quantity: number; splitCount: number }[]> = {};
+    const personItems: Record<string, { name: string; quantity: number; price: number }[]> = {};
     billState.people.forEach(p => {
         personSubtotals[p.id] = 0;
         personItems[p.id] = [];
@@ -165,15 +166,14 @@ export default function BillSplitterPro() {
         if (personSubtotals[order.personId] !== undefined) {
             personSubtotals[order.personId] += menuItem.price * order.quantity;
 
-            let itemEntry = personItems[order.personId].find(i => i.name === menuItem.name && i.splitCount === 0);
+            let itemEntry = personItems[order.personId].find(i => i.name === menuItem.name);
             if (itemEntry) {
                 itemEntry.quantity += order.quantity;
             } else {
-                personItems[order.personId].push({ name: menuItem.name, quantity: order.quantity, splitCount: 0 });
+                personItems[order.personId].push({ name: menuItem.name, quantity: order.quantity, price: menuItem.price });
             }
         }
     });
-
 
     const totalSubtotal = Object.values(personSubtotals).reduce((sum, val) => sum + val, 0);
 

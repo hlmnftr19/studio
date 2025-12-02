@@ -1,3 +1,4 @@
+
 export interface Person {
   id: string;
   name: string;
@@ -44,7 +45,7 @@ export interface BillState {
 export type CalculatedEntry = {
   personId: string;
   personName: string;
-  items: { name: string; quantity: number; splitCount: number }[];
+  items: { name: string; quantity: number; price: number }[];
   subtotal: number;
   discountShare: number;
   serviceShare: number;
